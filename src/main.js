@@ -67,12 +67,12 @@ function bahanMuka(ulang, aras) {
     return new THREE.MeshStandardMaterial({ map: t });
   })();
 }
-function kotak(x, z, w, d, tinggi, wall, atap, solid = true, aras = 0) {
+function kotak(x, z, w, d, tinggi, wall, atap, solid = true, aras = 0, kosong = false) { // kosong: dinding tanpa tingkap dan pintu
   const g = new THREE.Group();
   const LEBAR_BILIK = 5.5;
-  const bahanB = aras ? (() => { const mx = bahanMuka(Math.max(1, Math.round(d / LEBAR_BILIK)), aras), mz = bahanMuka(Math.max(1, Math.round(w / LEBAR_BILIK)), aras), rata = mat(wall); return [mx, mx, rata, rata, mz, mz]; })() : mat(wall);
+  const bahanB = aras && !kosong ? (() => { const mx = bahanMuka(Math.max(1, Math.round(d / LEBAR_BILIK)), aras), mz = bahanMuka(Math.max(1, Math.round(w / LEBAR_BILIK)), aras), rata = mat(wall); return [mx, mx, rata, rata, mz, mz]; })() : mat(wall);
   const b = new THREE.Mesh(new THREE.BoxGeometry(w, tinggi, d), bahanB);
-  if (aras) { // pintu kayu di aras bawah, pada dua sisi panjang
+  if (aras && !kosong) { // pintu kayu di aras bawah, pada dua sisi panjang
     const ikutX = w >= d, pj = ikutX ? w : d, bil = Math.max(1, Math.round(pj / (LEBAR_BILIK * 2.5)));
     for (let i = 0; i < bil; i++) for (const sisi of [0, 1]) {
       const u = (pj * (i + 0.5)) / bil;
@@ -212,7 +212,8 @@ for (const f of F) {
     if (f.t === 'sukan') { rata(X, Z, W, D, f.id === 'padang' ? '#4e9a45' : f.id === 'takraw' ? '#2f6fb8' : '#8d9499', 0.03); continue; }
     if (f.t === 'taman') { rata(X, Z, W, D, WARNA_TAMAN, 0.03); continue; }
     if (f.t === 'parkir' && !BUMBUNG.has(f.id)) { rata(X, Z, W, D, WARNA_PARKIR, 0.03); continue; }
-    if (BUMBUNG.has(f.id)) { rata(X, Z, W, D, '#a9a9a0', 0.03); bumbungTiang(X, Z, W, D, f.id === 'pibg' ? 3 * TINGGI_ARAS : 3.6, atap); continue; }
+    if (BUMBUNG.has(f.id)) { rata(X, Z, W, D, '#a9a9a0', 0.045); // lebih tinggi sedikit daripada taman (0.03) supaya tak berkelip bila bertindih
+      bumbungTiang(X, Z, W, D, f.id === 'pibg' ? 3 * TINGGI_ARAS : 3.6, atap); continue; }
     if (f.id === 'sinar') { // kawasan parkir terbuka, dikelilingi jalan (x 124-154, z 84-129.5)
       rata(X, Z, W, D, WARNA_PARKIR, 0.03);
       for (const [za, zb] of [[86.5, 91.5], [94, 104], [111, 121]]) {
@@ -228,7 +229,7 @@ for (const f of F) {
       m.position.set(X + W / 2, 0.6, Z + D / 2); m.castShadow = m.receiveShadow = true; pentas.add(m);
       halangan.push({ x0: X, x1: X + W, z0: Z, z1: Z + D }); continue;
     }
-    if (f.t === 'blok') kotak(X, Z, W, D, tinggiBlok, '#ece6d6', atap, true, f.fl ? f.fl.length : 1);
+    if (f.t === 'blok') kotak(X, Z, W, D, tinggiBlok, '#ece6d6', atap, true, f.fl ? f.fl.length : 1, f.id === 'lavender' && x === 745); // anjung Lavender: dinding kosong
     else if (f.id.startsWith('jauhari')) pondokLepak(X, Z, W, D);
     else if (f.id === 'kawalan') pondokGuard(X, Z, W, D);
     else if (f.id === 'basikal') pondokBasikal(X, Z, W, D);
@@ -377,7 +378,7 @@ const SEMPADAN = { x0: PX0 - 6, x1: PX1 + 6, z0: PZ0 - 8, z1: PZ1 + 8 };
     sd.position.set(gx, 6.5, gz + sisi * 0.1); if (sisi < 0) sd.rotation.y = Math.PI; pentas.add(sd);
   }
   tambah(new THREE.BoxGeometry(6.7, 1.2, 0.16), mat('#2e241b'), gx, 6.5, gz);
-  const puncak = tambah(new THREE.ConeGeometry(0.9, 0.5, 4), mat('#c9a13b'), gx, 7.33, gz); puncak.rotation.y = Math.PI / 4; puncak.scale.set(2.6, 1, 0.12);
+  tambah(new THREE.BoxGeometry(3.2, 0.14, 0.2), mat('#c9a13b'), gx, 7.17, gz); // hiasan emas ringkas di atas papan
 }
 
 // ---------- Garisan padang & gelanggang ----------
@@ -466,6 +467,24 @@ for (const [x, z, w, d] of KORIDOR) {
   bina(kini, pj);
 }
 
+// ---------- Meja bulat batu dengan kerusi (kawasan lapang antara Kantin dan Pintu Satu) ----------
+const MEJA_BULAT = [[32.5, 260.4], [40, 260.4], [47.5, 260.4]];
+{
+  const batu = mat('#c9c5b8'), batuGelap = mat('#a9a598');
+  const atasMeja = new THREE.CylinderGeometry(0.75, 0.75, 0.1, 14), kakiMeja = new THREE.CylinderGeometry(0.22, 0.3, 0.7, 10), kerusi = new THREE.CylinderGeometry(0.24, 0.2, 0.45, 10);
+  for (const [mx, mz] of MEJA_BULAT) {
+    rata(mx - 2, mz - 2, 4, 4, '#bdb9ad', 0.04); // tapak simen
+    const a = new THREE.Mesh(atasMeja, batu); a.position.set(mx, 0.78, mz); a.castShadow = true;
+    const k = new THREE.Mesh(kakiMeja, batuGelap); k.position.set(mx, 0.39, mz); pentas.add(a, k);
+    halangan.push({ x0: mx - 0.6, x1: mx + 0.6, z0: mz - 0.6, z1: mz + 0.6 });
+    for (let i = 0; i < 4; i++) { // empat kerusi bulat
+      const s = Math.PI / 4 + (i * Math.PI) / 2, kx = mx + Math.cos(s) * 1.25, kz = mz + Math.sin(s) * 1.25;
+      const c = new THREE.Mesh(kerusi, batu); c.position.set(kx, 0.265, kz); c.castShadow = true; pentas.add(c);
+      halangan.push({ x0: kx - 0.2, x1: kx + 0.2, z0: kz - 0.2, z1: kz + 0.2 });
+    }
+  }
+}
+
 // ---------- Kebun dan fertigasi (tepi pagar kiri, z 184.5-213.3) ----------
 const KEBUN = [1.8, 184.5, 4.6, 28.8]; // [x, z, lebar, dalam] dalam meter
 {
@@ -498,6 +517,7 @@ const KEBUN = [1.8, 184.5, 4.6, 28.8]; // [x, z, lebar, dalam] dalam meter
     if (z > 235 && z < 242 && x > 76 && x < 107) return;
     if (x > 164 && x < 171 && z > 189.5 && z < 207) return; // bangsal motosikal // kosongkan barisan tiang bendera
     if (x > KEBUN[0] - 1.5 && x < KEBUN[0] + KEBUN[2] + 1.5 && z > KEBUN[1] - 1.5 && z < KEBUN[1] + KEBUN[3] + 1.5) return;
+    for (const [mx, mz] of MEJA_BULAT) if (Math.abs(x - mx) < 3.5 && Math.abs(z - mz) < 3.5) return;
     for (const [kx, kz, kw, kd] of KORIDOR) if (x > kx - 1.5 && x < kx + kw + 1.5 && z > kz - 1.5 && z < kz + kd + 1.5) return;
     for (const h of halangan) if (x > h.x0 - 1.5 && x < h.x1 + 1.5 && z > h.z0 - 1.5 && z < h.z1 + 1.5) return;
     const t = new THREE.Mesh(batang, bb); t.position.set(x, 1.1, z); t.castShadow = true;
