@@ -153,6 +153,30 @@ function pondokGuard(x, z, w, d) {
   for (let i = 0; i < 6; i++) { const sg = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.12, 0.12), mat(i % 2 ? '#ffffff' : '#d0342c')); sg.position.set(-0.4 - i * 0.8, 0, 0); sg.castShadow = true; lengan.add(sg); }
   pentas.add(lengan);
 }
+// Pondok basikal: terbuka, bumbung zink condong di atas tiang, palang besi dan basikal tersusun
+function pondokBasikal(x, z, w, d) {
+  rata(x, z, w, d, '#b3b0a5', 0.06);
+  bumbungTiang(x, z, w, d, 2.5, '#8a9199');
+  const besi = mat('#70777d'), cz = z + d / 2;
+  const palang = new THREE.Mesh(new THREE.BoxGeometry(w - 2, 0.08, 0.08), besi); palang.position.set(x + w / 2, 0.75, cz); pentas.add(palang);
+  for (let px = x + 1; px <= x + w - 1 + 0.01; px += (w - 2) / 6) { const k = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.75, 0.08), besi); k.position.set(px, 0.375, cz); pentas.add(k); }
+  halangan.push({ x0: x + 1, x1: x + w - 1, z0: cz - 0.12, z1: cz + 0.12 });
+  const roda = new THREE.TorusGeometry(0.32, 0.035, 5, 10), hitam = mat('#22262a'), warna = ['#c0392b', '#2b6cb0', '#2f855a', '#d69e2e', '#4a5568'];
+  let n = 0;
+  for (let px = x + 1.6; px < x + w - 1.4; px += 1.25) for (const sisi of [-1, 1]) { // basikal di dua belah palang
+    if ((n++ * 7) % 5 === 0) continue; // tinggalkan beberapa petak kosong
+    const g = new THREE.Group(), cat = mat(warna[n % warna.length]);
+    for (const rz of [-0.5, 0.5]) { const r = new THREE.Mesh(roda, hitam); r.rotation.y = Math.PI / 2; r.position.set(0, 0.36, rz); g.add(r); }
+    const rangka = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.06, 0.95), cat); rangka.position.set(0, 0.62, 0); rangka.rotation.x = 0.12;
+    const tiangDuduk = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.45, 0.05), cat); tiangDuduk.position.set(0, 0.72, -0.22);
+    const pelana = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.05, 0.26), hitam); pelana.position.set(0, 0.96, -0.24);
+    const hendal = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.04, 0.04), hitam); hendal.position.set(0, 0.98, 0.42);
+    const garpu = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.62, 0.04), cat); garpu.position.set(0, 0.68, 0.44);
+    g.add(rangka, tiangDuduk, pelana, hendal, garpu);
+    g.position.set(px, 0.06, cz + sisi * 1.25); g.rotation.z = 0.1 * sisi; pentas.add(g);
+    halangan.push({ x0: px - 0.2, x1: px + 0.2, z0: cz + sisi * 1.25 - 0.7, z1: cz + sisi * 1.25 + 0.7 });
+  }
+}
 function bumbungTiang(x, z, w, d, tinggi, atap, tanpaDiJalan = false) {
   const mb = mat(atap, { transparent: true, opacity: 1 });
   const a = new THREE.Mesh(new THREE.BoxGeometry(w, 0.25, d), mb);
@@ -207,9 +231,41 @@ for (const f of F) {
     if (f.t === 'blok') kotak(X, Z, W, D, tinggiBlok, '#ece6d6', atap, true, f.fl ? f.fl.length : 1);
     else if (f.id.startsWith('jauhari')) pondokLepak(X, Z, W, D);
     else if (f.id === 'kawalan') pondokGuard(X, Z, W, D);
+    else if (f.id === 'basikal') pondokBasikal(X, Z, W, D);
     else if (f.t === 'pondok') kotak(X, Z, W, D, 2.8, '#d8cdb8', atap);
     else kotak(X, Z, W, D, TINGGI_ARAS, f.t === 'kemudahan' ? '#ece6d6' : '#cfd4d8', atap, true, f.t === 'kemudahan' ? 1 : 0);
   }
+}
+{ // Blok Kenanga (blok utama): menara tengah berbumbung A dengan nama sekolah, anjung masuk, tiang dan jalur merah. Muka menghadap Dataran Sinar Ilmu (utara)
+  const f = F.find(f => f.id === 'kenanga'), [X, Z, W] = f.r.map(M), T = f.fl.length * TINGGI_ARAS, cx = X + W / 2;
+  const merah = mat('#a8322a'), krim = mat('#f1e2b4'), bumbung = mat(ROOF.merah[0]);
+  const tambah = (geo, m, px, py, pz) => { const o = new THREE.Mesh(geo, m); o.position.set(px, py, pz); o.castShadow = true; pentas.add(o); return o; };
+  const gabel = (hw, th, pjg, px, py, pz) => { // bumbung A, rabung ikut paksi z
+    const o = new THREE.Mesh(new THREE.ExtrudeGeometry(new THREE.Shape([new THREE.Vector2(-hw, 0), new THREE.Vector2(hw, 0), new THREE.Vector2(0, th)]), { depth: pjg, bevelEnabled: false }), bumbung);
+    o.position.set(px, py, pz); o.castShadow = true; pentas.add(o); return o;
+  };
+  // jalur merah di kaki dinding dan tiang merah sepanjang muka utara
+  tambah(new THREE.BoxGeometry(W, 1.0, 0.12), merah, cx, 0.5, Z - 0.06);
+  for (let i = 0; i <= 8; i++) tambah(new THREE.BoxGeometry(0.45, T, 0.16), merah, X + 0.25 + ((W - 0.5) * i) / 8, T / 2, Z - 0.08);
+  // menara tengah
+  const mw = 7, mt = T + 2.8;
+  tambah(new THREE.BoxGeometry(mw, mt, 4), krim, cx, mt / 2, Z + 1.3);
+  for (const s of [-1, 1]) tambah(new THREE.BoxGeometry(0.55, mt, 0.2), merah, cx + s * (mw / 2 - 0.28), mt / 2, Z - 0.75);
+  gabel(mw / 2 + 0.7, 2.8, 9.5, cx, mt, Z - 1.3);
+  halangan.push({ x0: cx - mw / 2, x1: cx + mw / 2, z0: Z - 0.7, z1: Z });
+  // jata ringkas dan nama sekolah di menara
+  const c = document.createElement('canvas'); c.width = 512; c.height = 320; const g = c.getContext('2d');
+  g.fillStyle = '#f1e2b4'; g.fillRect(0, 0, 512, 320);
+  g.fillStyle = '#e2c64a'; g.strokeStyle = '#27407f'; g.lineWidth = 8; g.beginPath(); g.moveTo(196, 30); g.lineTo(316, 30); g.lineTo(316, 120); g.quadraticCurveTo(316, 180, 256, 205); g.quadraticCurveTo(196, 180, 196, 120); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = '#27407f'; g.fillRect(212, 96, 88, 10); g.font = 'bold 40px Georgia,serif'; g.textAlign = 'center'; g.fillText('RP', 256, 86);
+  g.font = 'bold 34px Georgia,serif'; g.fillText('SMK RANTAU PANJANG KLANG', 256, 276, 490);
+  const tp = new THREE.CanvasTexture(c); tp.colorSpace = THREE.SRGBColorSpace; tp.anisotropy = 4;
+  const papan = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 3.25), new THREE.MeshBasicMaterial({ map: tp })); papan.rotation.y = Math.PI; papan.position.set(cx, T + 0.6, Z - 0.72); pentas.add(papan);
+  // anjung masuk berbumbung A di atas tiang merah
+  const ah = 4.3, az0 = Z - 5.4;
+  for (const s of [-1, 1]) for (const pz of [az0 + 0.3, Z - 0.5]) { const px = cx + s * 3.6; tambah(new THREE.BoxGeometry(0.45, ah, 0.45), merah, px, ah / 2, pz); halangan.push({ x0: px - 0.25, x1: px + 0.25, z0: pz - 0.25, z1: pz + 0.25 }); }
+  tambah(new THREE.BoxGeometry(8.4, 0.3, 5.6), krim, cx, ah + 0.15, Z - 2.7);
+  gabel(4.9, 2.3, 5.9, cx, ah + 0.3, az0 - 0.25);
 }
 { // kubah surau
   const s = F.find(f => f.id === 'surau'); const [x, y, w, h] = s.r;
