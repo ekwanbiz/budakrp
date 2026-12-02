@@ -218,8 +218,33 @@ function gol(x, z, lebar, hadapKanan) {
 }
 
 // ---------- Koridor berbumbung (Taman Refleksologi -> Tempat Letak Basikal) ----------
-const KORIDOR = [[29.8, 188.8, 72.4, 2.4], [99.8, 184.4, 2.4, 6.8], [99.8, 184.4, 45.7, 2.4]]; // [x, z, lebar, dalam] dalam meter
+const KORIDOR = [[29.8, 188.8, 72.4, 2.4], [99.8, 184.4, 2.4, 6.8], [99.8, 184.4, 45.7, 2.4],
+  [76.0, 185.3, 2.4, 3.5], [76.0, 191.2, 2.4, 3.7]]; // dua yang terakhir: silang utara-selatan (Frangipani <-> Bougainvilla), bumbung tak bertindih // [x, z, lebar, dalam] dalam meter
 for (const [x, z, w, d] of KORIDOR) { rata(x, z, w, d, '#b9b6ab', 0.06); bumbungTiang(x, z, w, d, 3.0, '#b5382c'); }
+
+// ---------- Kebun dan fertigasi (tepi pagar kiri, z 184.5-213.3) ----------
+const KEBUN = [1.8, 184.5, 4.6, 28.8]; // [x, z, lebar, dalam] dalam meter
+{
+  const [kx, kz, kw] = KEBUN;
+  rata(kx, kz, kw, 13, '#7a5a3a', 0.05); // tanah kebun
+  for (let i = 0; i < 4; i++) { // batas sayur
+    const bx = kx + 0.3 + i * 1.15;
+    const b = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.3, 11), mat('#5a3d27')); b.position.set(bx + 0.45, 0.2, kz + 1 + 5.5); b.receiveShadow = true;
+    const h = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.12, 10.6), mat(i % 2 ? '#5cb85c' : '#3f9a45')); h.position.set(bx + 0.45, 0.41, kz + 1 + 5.5);
+    pentas.add(b, h);
+  }
+  const fz = kz + 14.5, fd = 14.3; // rumah lindung fertigasi
+  rata(kx, fz, kw, fd, '#a9a28f', 0.05);
+  bumbungTiang(kx, fz, kw, fd, 2.6, '#bfe3ee');
+  for (let i = 0; i < 2; i++) { // rak tanaman + paip
+    const rx = kx + 0.55 + i * 2.2;
+    const r = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.9, 12), mat('#d4d8da')); r.position.set(rx + 0.45, 0.45, fz + 1.15 + 6); r.castShadow = true;
+    const h = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.15, 11.6), mat('#4caf50')); h.position.set(rx + 0.45, 0.97, fz + 1.15 + 6);
+    const pa = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 12), mat('#ffffff')); pa.position.set(rx + 0.45, 1.1, fz + 1.15 + 6);
+    pentas.add(r, h, pa);
+    halangan.push({ x0: rx, x1: rx + 0.9, z0: fz + 1.15, z1: fz + 13.15 });
+  }
+}
 
 // ---------- Pokok ----------
 {
@@ -228,6 +253,7 @@ for (const [x, z, w, d] of KORIDOR) { rata(x, z, w, d, '#b9b6ab', 0.06); bumbung
   const letak = (x, z) => {
     if (z > 235 && z < 242 && x > 76 && x < 107) return;
     if (x > 164 && x < 171 && z > 189.5 && z < 207) return; // bangsal motosikal // kosongkan barisan tiang bendera
+    if (x > KEBUN[0] - 1.5 && x < KEBUN[0] + KEBUN[2] + 1.5 && z > KEBUN[1] - 1.5 && z < KEBUN[1] + KEBUN[3] + 1.5) return;
     for (const [kx, kz, kw, kd] of KORIDOR) if (x > kx - 1.5 && x < kx + kw + 1.5 && z > kz - 1.5 && z < kz + kd + 1.5) return;
     for (const h of halangan) if (x > h.x0 - 1.5 && x < h.x1 + 1.5 && z > h.z0 - 1.5 && z < h.z1 + 1.5) return;
     const t = new THREE.Mesh(batang, bb); t.position.set(x, 1.1, z); t.castShadow = true;
