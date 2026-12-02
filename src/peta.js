@@ -57,7 +57,6 @@ const F=[
 {id:'wawasanP',n:'Pondok Wawasan',t:'pondok',r:[118,800,28,22]},
 {id:'jauhari1',n:'Pondok Jauhari',t:'pondok',r:[338,1102,23,14]},
 {id:'jauhari2',n:'Pondok Jauhari',t:'pondok',r:[523,1102,23,14]},
-{id:'sudut',n:'Sudut Mesra',t:'pondok',r:[338,990,40,12]},
 // ---------- SUKAN & DATARAN ----------
 {id:'padang',n:'Padang Sekolah',t:'sukan',r:[140,45,415,545]},
 {id:'futsal',n:'Gelanggang Futsal',t:'sukan',r:[600,160,90,142]},
