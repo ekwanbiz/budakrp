@@ -1,4 +1,4 @@
-// BUDAK RP v0.2.0 — Langkah 2: peta kotak kelabu SMK Rantau Panjang.
+// BUDAK RP v0.3.0 — Langkah 2: peta kotak kelabu SMK Rantau Panjang.
 // Skala sebenar: 1 unit = 1 meter. Watak manusia setinggi ~1.65 m.
 // x = kanan, z = bawah (arah Pintu Satu), y = atas.
 import * as THREE from 'three';
@@ -148,7 +148,97 @@ for (const [nama, x, y] of GATES) {
 }
 
 // ---------- Pagar sempadan (dinding tak nampak + garis) ----------
-const SEMPADAN = { x0: 0.5, x1: LEBAR - 5, z0: 2, z1: DALAM - 8 };
+const PX0 = 1, PX1 = 196, PZ0 = 6, PZ1 = 279;
+const SEMPADAN = { x0: PX0 - 6, x1: PX1 + 6, z0: PZ0 - 8, z1: PZ1 + 8 };
+{
+  const celah = 3.2; // separuh lebar pintu
+  const tinggi = 1.8, bahanP = mat('#4a5560');
+  const gx = GATES.map(g => M(g[1])), gz = GATES.map(g => M(g[2]));
+  function dinding(x0, z0, x1, z1, gaps) { // gaps: senarai kedudukan sepanjang paksi
+    const mendatar = z0 === z1; const a = mendatar ? x0 : z0, b = mendatar ? x1 : z1;
+    const pot = [a, ...gaps.flatMap(g => [g - celah, g + celah]), b];
+    for (let i = 0; i < pot.length; i += 2) {
+      const u = pot[i], v = pot[i + 1]; if (v - u < 0.1) continue;
+      const w = mendatar ? v - u : 0.2, d = mendatar ? 0.2 : v - u;
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, tinggi, d), bahanP);
+      m.position.set(mendatar ? (u + v) / 2 : x0, tinggi / 2, mendatar ? z0 : (u + v) / 2);
+      m.castShadow = true; pentas.add(m);
+      halangan.push(mendatar ? { x0: u, x1: v, z0: z0 - 0.1, z1: z0 + 0.1 } : { x0: x0 - 0.1, x1: x0 + 0.1, z0: u, z1: v });
+    }
+  }
+  dinding(PX0, PZ0, PX1, PZ0, [gx[2]]);   // atas: Pintu Tiga
+  dinding(PX0, PZ1, PX1, PZ1, [gx[1]]);   // bawah: Pintu Dua
+  dinding(PX0, PZ0, PX0, PZ1, []);         // kiri
+  dinding(PX1, PZ0, PX1, PZ1, []);         // kanan
+}
+
+// ---------- Garisan padang & gelanggang ----------
+function garis(x, z, w, d, y = 0.07, warna = '#ffffff') {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.02, d), mat(warna)); m.position.set(x, y, z); pentas.add(m);
+}
+function petak(x, z, w, d) { // bingkai garisan
+  garis(x + w / 2, z, w, 0.12); garis(x + w / 2, z + d, w, 0.12); garis(x, z + d / 2, 0.12, d); garis(x + w, z + d / 2, 0.12, d);
+}
+function gol(x, z, lebar, hadapKanan) {
+  for (const dz of [-lebar / 2, lebar / 2]) {
+    const t = new THREE.Mesh(new THREE.BoxGeometry(0.1, 2, 0.1), mat('#f0f0f0')); t.position.set(x, 1, z + dz); pentas.add(t);
+  }
+  const p = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, lebar), mat('#f0f0f0')); p.position.set(x, 2, z); pentas.add(p);
+}
+{
+  const pd = F.find(f => f.id === 'padang').r, [px, py, pw, ph] = pd.map(M);
+  petak(px + 3, py + 3, pw - 6, ph - 6);
+  garis(px + pw / 2, py + ph / 2, pw - 6, 0.12);
+  const c = new THREE.Mesh(new THREE.RingGeometry(9, 9.12, 40), mat('#ffffff')); c.rotation.x = -Math.PI / 2; c.position.set(px + pw / 2, 0.08, py + ph / 2); pentas.add(c);
+  gol(px + 3, py + ph / 2, 7.3); gol(px + pw - 3, py + ph / 2, 7.3);
+  const fu = F.find(f => f.id === 'futsal').r.map(M);
+  petak(fu[0] + 2, fu[1] + 2, fu[2] - 4, fu[3] - 4); garis(fu[0] + fu[2] / 2, fu[1] + fu[3] / 2, fu[2] - 4, 0.1);
+  gol(fu[0] + 2, fu[1] + fu[3] / 2, 3); gol(fu[0] + fu[2] - 2, fu[1] + fu[3] / 2, 3);
+  const tk = F.find(f => f.id === 'takraw').r.map(M);
+  petak(tk[0] + 1, tk[1] + 1, tk[2] - 2, tk[3] - 2); garis(tk[0] + tk[2] / 2, tk[1] + tk[3] / 2, 0.1, tk[3] - 2);
+  // petak parkir
+  for (const f of F.filter(f => f.t === 'parkir')) for (const [x, y, w, h] of (f.parts || [f.r]).slice(0, 1)) {
+    const [X, Z, W, D] = [x, y, w, h].map(M); const panjang = W > D;
+    for (let i = 1; i < (panjang ? W : D) / 2.6; i++) panjang ? garis(X + i * 2.6, Z + D / 2, 0.08, Math.min(D, 5) * 0.95, 0.075) : garis(X + W / 2, Z + i * 2.6, Math.min(W, 5) * 0.95, 0.08, 0.075);
+  }
+}
+
+// ---------- Pokok ----------
+{
+  const batang = new THREE.CylinderGeometry(0.2, 0.28, 2.2, 6), daun = new THREE.IcosahedronGeometry(1.7, 0);
+  const bb = mat('#6b4a2f'), bd = mat('#2f7d3a');
+  const letak = (x, z) => {
+    for (const h of halangan) if (x > h.x0 - 1.5 && x < h.x1 + 1.5 && z > h.z0 - 1.5 && z < h.z1 + 1.5) return;
+    const t = new THREE.Mesh(batang, bb); t.position.set(x, 1.1, z); t.castShadow = true;
+    const d = new THREE.Mesh(daun, bd); d.position.set(x, 3.4, z); d.castShadow = true; pentas.add(t, d);
+    halangan.push({ x0: x - 0.3, x1: x + 0.3, z0: z - 0.3, z1: z + 0.3 });
+  };
+  let n = 0; const rnd = () => ((n = (n * 9301 + 49297) % 233280) / 233280); n = 7;
+  const jalanTaman = F.filter(f => f.t === 'taman' && f.r);
+  for (const f of jalanTaman) { const [x, y, w, h] = f.r.map(M); const bil = Math.max(1, Math.round(w * h / 90)); for (let i = 0; i < bil; i++) letak(x + 1 + rnd() * (w - 2), y + 1 + rnd() * (h - 2)); }
+  for (let z = PZ0 + 4; z < PZ1 - 3; z += 14) { letak(PX1 - 3, z); letak(PX0 + 3, z); } // sepanjang pagar
+}
+
+// ---------- Papan nama bangunan ----------
+const papan = [];
+{
+  const buat = (teks) => {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 96;
+    const g = c.getContext('2d'); g.fillStyle = 'rgba(20,28,32,.85)'; g.beginPath(); g.roundRect(4, 4, 504, 88, 22); g.fill();
+    g.fillStyle = '#fff'; g.font = 'bold 44px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(teks, 256, 50, 480);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, transparent: true }));
+    sp.scale.set(8, 1.5, 1); sp.renderOrder = 10; return sp;
+  };
+  for (const f of F) {
+    if (!['blok', 'kemudahan', 'dataran'].includes(f.t) || f.id === 'sinar' || !(f.r || f.parts)) continue;
+    const [x, y, w, h] = (f.parts ? f.parts[0] : f.r).map(M);
+    const tinggi = f.t === 'blok' ? f.fl.length * TINGGI_ARAS : TINGGI_ARAS;
+    const sp = buat(f.n); sp.position.set(x + w / 2, tinggi + 2.2, y + h / 2); sp.userData.xz = [x + w / 2, y + h / 2];
+    sp.visible = false; pentas.add(sp); papan.push(sp);
+  }
+  const pd = F.find(f => f.id === 'padang').r.map(M);
+  const sp = buat('Padang Sekolah'); sp.position.set(pd[0] + pd[2] / 2, 3, pd[1] + pd[3] / 2); sp.userData.xz = [pd[0] + pd[2] / 2, pd[1] + pd[3] / 2]; pentas.add(sp); papan.push(sp);
+}
 
 // ---------- Watak manusia (±1.65 m) ----------
 function bina() {
@@ -278,6 +368,7 @@ pelukis.setAnimationLoop(() => {
   kamera.lookAt(kedudukanKamera.x, 1, kedudukanKamera.z - 10);
   matahari.position.set(p.x + 25, 45, p.z + 15); matahari.target.position.set(p.x, 0, p.z);
 
+  for (const sp of papan) sp.visible = Math.hypot(sp.userData.xz[0] - p.x, sp.userData.xz[1] - p.z) < 70;
   masaNama -= dt; if (masaNama <= 0) { masaNama = 0.25; kemasNama(p); }
   pelukis.render(pentas, kamera);
 });
