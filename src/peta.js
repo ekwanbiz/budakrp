@@ -42,7 +42,7 @@ const F=[
 {id:'pibg',n:'Dataran PIBG',t:'dataran',c:'merah',r:[230,987,100,165],note:'Dewan terbuka berbumbung, dengan pentas di hujung atas.'},
 {id:'surau',n:'Surau An-Nur',t:'kemudahan',c:'merah',r:[735,1022,145,145]},
 {id:'wakaf',n:'Wakaf An-Nur',t:'pondok',r:[772,1170,34,18]},
-{id:'rumahguru',n:'Rumah Guru 1 & 2',t:'kemudahan',c:'kelabu',r:[812,1178,68,88]},
+{id:'rumahguru',n:'Rumah Guru 1 & 2',t:'kemudahan',c:'kelabu',r:[812,1178,68,66]},
 {id:'storsukan',n:'Stor Sukan',t:'kemudahan',c:'maroon',r:[490,888,95,28]},
 {id:'basikal',n:'Tempat Letak Basikal',t:'kemudahan',c:'maroon',r:[585,888,140,28]},
 {id:'pam',n:'Bilik Pam / Tangki Air',t:'kemudahan',c:'merah',r:[745,733,48,48]},
@@ -100,12 +100,12 @@ const ROADS=[
  'M285 1160 V1150',                                   // ke Dataran PIBG
  'M708 1050 L720 1009 L744 981 L751 900 L722 800 L715 753 H468 V607', // Parkir 1 → jalan kanan → keliling Kenanga
  'M577 607 H170 Q118 600 115 545 V40',                // jalan keliling padang → Pintu Tiga
- 'M712 1300 V1045',                                   // Pintu Dua
+ 'M712 1250 V1045',                                   // Pintu Dua
  'M900 190 Q820 175 760 235 Q715 270 705 305',
  'M582 394 H723 V608 H582 V394',                       // jalan keliling Dataran Sinar Ilmu (cikgu, Mod Semak)
  'M556 1128 L590 1089',                              // sambungan Parkir Terbuka 1 ↔ Parkir Terbuka 3 (cikgu, Mod Semak)
 ];
-const GATES=[['Pintu Satu',285,1239,1],['Pintu Dua',712,1289,0],['Pintu Tiga',115,36,0]];
+const GATES=[['Pintu Satu',285,1250,1],['Pintu Dua',712,1250,0],['Pintu Tiga',115,36,0]];
 const TYPES={pentas:['Pentas','#9a9a95'],blok:['Blok','#b23a30'],kemudahan:['Kemudahan','#7b6a58'],dataran:['Dataran','#8a7a3a'],sukan:['Sukan','#3f8f3a'],parkir:['Parkir','#5f6b74'],taman:['Taman','#4f9d4f'],pondok:['Pondok','#c9862b'],lain:['Lain-lain','#888']};
 const ROOF={merah:['#d0483c','#b23a30'],biru:['#5aa7dd','#3f8cc4'],birumuda:['#9fd0ee','#7fb8dc'],kelabu:['#9aa1a6','#7f868b'],maroon:['#8e3a36','#742e2b']};
 

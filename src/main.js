@@ -162,7 +162,7 @@ for (const [nama, x, y] of GATES) {
 }
 
 // ---------- Pagar sempadan (dinding tak nampak + garis) ----------
-const PX0 = 1, PX1 = 196, PZ0 = 6, PZ1 = 279;
+const PX0 = 1, PX1 = 196, PZ0 = 6, PZ1 = 266.2; // pagar selatan ikut garis cikgu (z 266.2)
 const SEMPADAN = { x0: PX0 - 6, x1: PX1 + 6, z0: PZ0 - 8, z1: PZ1 + 8 };
 {
   const celah = 3.2; // separuh lebar pintu
@@ -181,7 +181,7 @@ const SEMPADAN = { x0: PX0 - 6, x1: PX1 + 6, z0: PZ0 - 8, z1: PZ1 + 8 };
     }
   }
   dinding(PX0, PZ0, PX1, PZ0, [gx[2]]);   // atas: Pintu Tiga
-  dinding(PX0, PZ1, PX1, PZ1, [gx[1]]);   // bawah: Pintu Dua
+  dinding(PX0, PZ1, PX1, PZ1, [gx[0], gx[1]]);   // bawah: Pintu Satu dan Pintu Dua
   dinding(PX0, PZ0, PX0, PZ1, []);         // kiri
   dinding(PX1, PZ0, PX1, PZ1, []);         // kanan
 }
@@ -224,7 +224,7 @@ const KORIDOR = [[29.8, 188.8, 72.4, 2.4], [99.8, 184.4, 2.4, 6.8], [99.8, 184.4
   [91.0, 148.9, 13.9, 2.2], [102.7, 137.1, 2.2, 11.8], [102.7, 134.9, 63.9, 2.2],
   [24.8, 148.9, 66.2, 2.2],
   // koridor selatan Blok Hibiscus dari Laman Inovasi Lestari -> Parkir Terbuka 3 (Galeri RC, Teratak Koperasi dan Sudut Mesra dibuang)
-  [71.3, 212.6, 80.1, 2.2],
+  [71.3, 212.6, 84.8, 2.2], [153.9, 214.8, 2.2, 50.0], // koridor utara-selatan di timur Parkir 3 (ke Parkir Terbuka 2)
   [37.3, 212.5, 11.7, 2.2]]; // Anjung Koperasi -> Dataran PIBG (dataran sudah berbumbung) // koridor sepanjang tepi utara Blok Ixora // koridor Ixora -> tepi barat dan utara Blok Kenanga // koridor utara-selatan di Taman Refleksologi, bersambung ke koridor utama // dua yang terakhir: silang utara-selatan (Frangipani <-> Bougainvilla), bumbung tak bertindih // [x, z, lebar, dalam] dalam meter
 for (const [x, z, w, d] of KORIDOR) { rata(x, z, w, d, '#b9b6ab', 0.06); bumbungTiang(x, z, w, d, 3.0, '#b5382c'); }
 
