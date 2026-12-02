@@ -91,6 +91,15 @@ for (const f of F) {
     if (f.t === 'taman') { rata(X, Z, W, D, WARNA_TAMAN, 0.03); continue; }
     if (f.t === 'parkir' && !BUMBUNG.has(f.id)) { rata(X, Z, W, D, WARNA_PARKIR, 0.03); continue; }
     if (BUMBUNG.has(f.id)) { rata(X, Z, W, D, '#a9a9a0', 0.03); bumbungTiang(X, Z, W, D, 3.6, atap); continue; }
+    if (f.id === 'sinar') { // kawasan parkir terbuka, dikelilingi jalan (x 124-154, z 84-129.5)
+      rata(X, Z, W, D, WARNA_PARKIR, 0.03);
+      for (const [za, zb] of [[86.5, 91.5], [94, 104], [111, 121]]) {
+        for (let x = 126.5; x <= 151.6; x += 2.6) garis(x, (za + zb) / 2, 0.08, zb - za, 0.075);
+        garis(138.9, za, 25.1, 0.08, 0.075); garis(138.9, zb, 25.1, 0.08, 0.075);
+      }
+      garis(138.9, 99, 25.1, 0.08, 0.075);
+      continue;
+    }
     if (f.t === 'dataran') { rata(X, Z, W, D, '#b9b5a5', 0.03); continue; }
     if (f.t === 'blok') kotak(X, Z, W, D, tinggiBlok, '#cfd4d8', atap);
     else if (f.t === 'pondok') kotak(X, Z, W, D, 2.8, '#d8cdb8', atap);

@@ -5,7 +5,7 @@ const K=0.213;
 const J2='Dua kelas dalam satu petak (cth. 4J / 2J) berkongsi bilik yang sama.';
 const F=[
 // ---------- BLOK ----------
-{id:'jasmine',n:'Blok Jasmine',t:'blok',c:'biru',r:[175,628,275,84],fl:[['Aras G',['5P / 2O','5O / 2N','5N / 2M','5M / 2L','4H / 2K','4F / 2D']]]},
+{id:'jasmine',n:'Blok Jasmine',t:'blok',c:'biru',r:[168,628,275,84],fl:[['Aras G',['5P / 2O','5O / 2N','5N / 2M','5M / 2L','4H / 2K','4F / 2D']]]},
 {id:'ixora',n:'Blok Ixora',t:'blok',c:'merah',r:[125,715,305,72],fl:[
  ['Aras 3',['Tandas Murid (L)','4J / 2J','4I / 2I','4G / 2H','4E / 2G','4D / 2F','Bilik Elektrik']],
  ['Aras 2',['Tandas Murid (P)','Bilik Moral','Bilik Muzik','4A / 2B','4B / 2C','4C / 2E']],
@@ -26,7 +26,7 @@ const F=[
  ['Aras 2',['2KAA','3KAA / 2A','3A / 1KAA','3B / 1A','3C / 1B']],
  ['Aras 1',['Bilik SPBT','Bilik Guru 3','Studio Jahit','Studio Masak']],
  ['Aras G',['Studio Reka Cipta 1','Studio Reka Cipta 2','Studio RC','Studio Seni 3']]]},
-{id:'kenanga',n:'Blok Kenanga',t:'blok',c:'merah',r:[480,648,350,77],fl:[
+{id:'kenanga',n:'Blok Kenanga',t:'blok',c:'merah',r:[494,648,350,77],fl:[
  ['Aras 3',['Tandas Murid (L)','5L','5K','5J','5H','5F','Tandas Murid (P)','5E']],
  ['Aras 2',['Tandas Murid (L)','5I','5D','5C','5B','5A','Tandas Murid (P)']],
  ['Aras 1',['Tandas Murid (L)','Bilik Pengurusan Peperiksaan','Bilik Dokumentasi','Makmal Bahasa','Bilik Mesyuarat Utama','Tandas Guru (L/P)']],
@@ -51,7 +51,7 @@ const F=[
 {id:'tnb',n:'TNB / IWK',t:'lain',c:'merah',r:[825,90,70,45]},
 {id:'khb',n:'Bangunan Lama KHB',t:'kemudahan',c:'birumuda',r:[5,1098,95,50]},
 {id:'anjung',n:'Anjung Koperasi',t:'pondok',c:'merah',r:[110,987,65,48]},
-{id:'kawalan',n:'Pondok Kawalan',t:'pondok',r:[305,1213,42,20]},
+{id:'kawalan',n:'Pondok Kawalan',t:'pondok',r:[310,1213,42,20]},
 {id:'kiosk',n:'Kiosk Usahawan',t:'kemudahan',c:'kelabu',r:[600,1110,62,30]},
 {id:'stesen',n:'Stesen Kawalan Alam Sekitar',t:'kemudahan',c:'kelabu',r:[600,1190,62,30]},
 {id:'wawasanP',n:'Pondok Wawasan',t:'pondok',r:[118,800,28,22]},
@@ -99,10 +99,12 @@ const ROADS=[
  'M285 1250 V1150',                                   // Pintu Satu masuk
  'M285 1165 H335',                                    // ke Parkir 1
  'M285 1160 V1150',                                   // ke Dataran PIBG
- 'M560 1150 L712 1045 L748 1000 L740 900 L722 800 L715 745 H468 V607', // Parkir 1 → jalan kanan → keliling Kenanga
+ 'M560 1165 H702 L696 1038 L720 1009 L744 981 L751 900 L722 800 L715 753 H468 V607', // Parkir 1 → jalan kanan → keliling Kenanga
  'M577 607 H170 Q118 600 115 545 V40',                // jalan keliling padang → Pintu Tiga
  'M712 1300 V1045',                                   // Pintu Dua
- 'M900 190 Q820 175 760 235 Q715 285 702 350',        // jalan belakang ke Dataran Sinar Ilmu
+ 'M900 190 Q820 175 760 235 Q715 270 705 305',
+ 'M582 394 H723 V608 H582 V394',                       // jalan keliling Dataran Sinar Ilmu (cikgu, Mod Semak)
+ 'M556 1128 L590 1089',                              // sambungan Parkir Terbuka 1 ↔ Parkir Terbuka 3 (cikgu, Mod Semak)
 ];
 const GATES=[['Pintu Satu',285,1239,1],['Pintu Dua',712,1289,0],['Pintu Tiga',115,36,0]];
 const TYPES={blok:['Blok','#b23a30'],kemudahan:['Kemudahan','#7b6a58'],dataran:['Dataran','#8a7a3a'],sukan:['Sukan','#3f8f3a'],parkir:['Parkir','#5f6b74'],taman:['Taman','#4f9d4f'],pondok:['Pondok','#c9862b'],lain:['Lain-lain','#888']};
