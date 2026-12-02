@@ -291,26 +291,45 @@ const joy = { x: 0, y: 0 };
 
 // ---------- Zoom ----------
 let zum = 1, zumSasaran = 1;
+let yaw = 0, panX = 0, panZ = 0; // putaran kamera & anjakan pandangan (meter)
+const PUSAT_PETA = [98, 142];
 const ZUM_MIN = 0.45, ZUM_MAX = 28;
+function bukaPeta() {
+  if (zumSasaran > 14) { zumSasaran = 1; panX = panZ = 0; yaw = 0; return; }
+  zumSasaran = 24; yaw = 0; panX = PUSAT_PETA[0] - pemain.position.x; panZ = PUSAT_PETA[1] - pemain.position.z;
+}
 const ubahZum = f => { zumSasaran = Math.min(ZUM_MAX, Math.max(ZUM_MIN, zumSasaran * f)); };
 pelukis.domElement.addEventListener('wheel', e => { e.preventDefault(); ubahZum(Math.exp(e.deltaY * 0.0012)); }, { passive: false });
 {
   const jari = new Map(); let jarakLama = 0;
   const c = pelukis.domElement;
-  c.addEventListener('pointerdown', e => { jari.set(e.pointerId, e); jarakLama = 0; });
+  c.addEventListener('contextmenu', e => e.preventDefault());
+  c.addEventListener('pointerdown', e => { jari.set(e.pointerId, e); jarakLama = 0; c.setPointerCapture(e.pointerId); c.style.cursor = 'grabbing'; });
   c.addEventListener('pointermove', e => {
-    if (!jari.has(e.pointerId)) return; jari.set(e.pointerId, e);
+    if (!jari.has(e.pointerId)) return;
+    const lama = jari.get(e.pointerId); jari.set(e.pointerId, e);
+    const dx = e.clientX - lama.clientX, dy = e.clientY - lama.clientY;
+    if (jari.size === 1) {
+      if (e.buttons & 2) yaw -= dx * 0.006; // klik kanan: putar
+      else { // klik kiri / satu jari: seret pandangan
+        const u = 2 * Math.tan(25 * Math.PI / 180) * 14.9 * zum / c.clientHeight;
+        panX -= (Math.cos(yaw) * dx + Math.sin(yaw) * dy * 1.3) * u;
+        panZ -= (-Math.sin(yaw) * dx + Math.cos(yaw) * dy * 1.3) * u;
+        panX = Math.max(-320, Math.min(320, panX)); panZ = Math.max(-320, Math.min(320, panZ));
+      }
+    }
     if (jari.size === 2) {
       const [a, b] = [...jari.values()]; const j = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
       if (jarakLama) ubahZum(jarakLama / j); jarakLama = j;
     }
   });
-  const tamat = e => { jari.delete(e.pointerId); jarakLama = 0; };
+  const tamat = e => { jari.delete(e.pointerId); jarakLama = 0; c.style.cursor = 'grab'; };
+  c.style.cursor = 'grab';
   c.addEventListener('pointerup', tamat); c.addEventListener('pointercancel', tamat);
   document.getElementById('zdekat').onclick = () => ubahZum(0.7);
   document.getElementById('zjauh').onclick = () => ubahZum(1.43);
-  document.getElementById('zpeta').onclick = () => { zumSasaran = zumSasaran > 14 ? 1 : 24; };
-  addEventListener('keydown', e => { if (e.code === 'Equal' || e.code === 'NumpadAdd') ubahZum(0.8); if (e.code === 'Minus' || e.code === 'NumpadSubtract') ubahZum(1.25); if (e.code === 'KeyM') zumSasaran = zumSasaran > 14 ? 1 : 24; });
+  document.getElementById('zpeta').onclick = bukaPeta;
+  addEventListener('keydown', e => { if (e.code === 'KeyQ') yaw += 0.12; if (e.code === 'KeyE') yaw -= 0.12; if (e.code === 'Equal' || e.code === 'NumpadAdd') ubahZum(0.8); if (e.code === 'Minus' || e.code === 'NumpadSubtract') ubahZum(1.25); if (e.code === 'KeyM') bukaPeta(); });
 }
 
 // ---------- Fizik gerak ----------
@@ -361,6 +380,8 @@ pelukis.setAnimationLoop(() => {
   if (kekunci.KeyW || kekunci.ArrowUp) iz -= 1;
   if (kekunci.KeyS || kekunci.ArrowDown) iz += 1;
   const l = Math.hypot(ix, iz); if (l > 1) { ix /= l; iz /= l; }
+  { const rx = ix * Math.cos(yaw) + iz * Math.sin(yaw), rz = -ix * Math.sin(yaw) + iz * Math.cos(yaw); ix = rx; iz = rz; }
+  if (l > 0.08) { const r = Math.exp(-dt * 4); panX *= r; panZ *= r; } // bila jalan, pandangan kembali ke watak
   const laju = (kekunci.ShiftLeft || kekunci.ShiftRight ? 6 : 3.2) * Math.min(1, l);
   const gerak = l > 0.08;
   if (gerak) {
@@ -387,11 +408,12 @@ pelukis.setAnimationLoop(() => {
   // kamera ikut dari belakang-atas
   zum += (zumSasaran - zum) * Math.min(1, dt * 6);
   pentas.fog.far = 220 * Math.max(1, zum); pentas.fog.near = 90 * Math.max(1, zum);
-  const sasaranKam = new THREE.Vector3(p.x, p.y + 11 * zum, p.z + 10 * zum);
+  const fx = p.x + panX, fz = p.z + panZ, sy = Math.sin(yaw), cy = Math.cos(yaw);
+  const sasaranKam = new THREE.Vector3(fx + 10 * zum * sy, 11 * zum, fz + 10 * zum * cy);
   if (!kameraSedia) { kedudukanKamera.copy(sasaranKam); kameraSedia = true; }
   kedudukanKamera.lerp(sasaranKam, Math.min(1, dt * 5));
   kamera.position.copy(kedudukanKamera);
-  kamera.lookAt(kedudukanKamera.x, 1, kedudukanKamera.z - 10 * zum);
+  kamera.lookAt(kedudukanKamera.x - 10 * zum * sy, 1, kedudukanKamera.z - 10 * zum * cy);
   matahari.position.set(p.x + 25, 45, p.z + 15); matahari.target.position.set(p.x, 0, p.z);
 
   const kk = Math.max(1, zum / 5.5);
