@@ -71,7 +71,7 @@ function bumbungTiang(x, z, w, d, tinggi, atap) {
   }
 }
 
-const BUMBUNG = new Set(['kastam', 'pibg', 'pb1', 'pb2']);
+const BUMBUNG = new Set(['kastam', 'pibg', 'pb1', 'pb2', 'bangsalmoto']);
 const WARNA_TAMAN = '#4f9d4f', WARNA_PARKIR = '#9a9a8a', WARNA_SUKAN = '#3f8f3a';
 
 for (const f of F) {
@@ -222,7 +222,8 @@ function gol(x, z, lebar, hadapKanan) {
   const batang = new THREE.CylinderGeometry(0.2, 0.28, 2.2, 6), daun = new THREE.IcosahedronGeometry(1.7, 0);
   const bb = mat('#6b4a2f'), bd = mat('#2f7d3a');
   const letak = (x, z) => {
-    if (z > 235 && z < 242 && x > 76 && x < 107) return; // kosongkan barisan tiang bendera
+    if (z > 235 && z < 242 && x > 76 && x < 107) return;
+    if (x > 164 && x < 171 && z > 189.5 && z < 207) return; // bangsal motosikal // kosongkan barisan tiang bendera
     for (const h of halangan) if (x > h.x0 - 1.5 && x < h.x1 + 1.5 && z > h.z0 - 1.5 && z < h.z1 + 1.5) return;
     const t = new THREE.Mesh(batang, bb); t.position.set(x, 1.1, z); t.castShadow = true;
     const d = new THREE.Mesh(daun, bd); d.position.set(x, 3.4, z); d.castShadow = true; pentas.add(t, d);

@@ -36,7 +36,7 @@ const F=[
  ['Aras B',['Tandas Guru (L/P)','Pejabat Pentadbiran','Tangga','Bilik GKMP / Bilik Guru 1']],
  ['Aras C',['Tandas Murid (L)','Makmal Epsilon','Makmal Sigma','Makmal Beta','Makmal Alpha']]]},
 {id:'dahlia',n:'Blok Dahlia',t:'blok',c:'kelabu',parts:[[35,792,75,210],[70,722,50,70]],fl:[['Aras G',['Bilik BBM','Stor','Bengkel Teknologi 2','Bengkel Elektrik & Elektronik 2','Bengkel Teknologi 1','Bengkel Elektrik & Elektronik 1']]],note:'Nama penuh bengkel tak dapat dibaca dengan jelas pada pelan.'},
-{id:'gaharu',n:'Blok Gaharu',t:'blok',c:'merah',r:[810,885,60,58],fl:[['Aras G',['Studio Landskap','Bengkel Landskap']]],note:'Dalam pelan, Blok Gaharu bersambung hingga ke Surau An-Nur.'},
+{id:'gaharu',n:'Blok Gaharu',t:'blok',c:'merah',r:[810,801,60,142],fl:[['Aras G',['Studio Landskap','Bengkel Landskap']]],note:'Dalam pelan, Blok Gaharu bersambung hingga ke Surau An-Nur.'},
 // ---------- KEMUDAHAN ----------
 {id:'kantin',n:'Kantin',t:'kemudahan',c:'kelabu',parts:[[95,1040,135,85],[110,1125,115,64]],note:'Blok Cempaka. Sambungan ke selatan ikut pin cikgu (x 23.4-48, z 240-253.3).'},
 {id:'pibg',n:'Dataran PIBG',t:'dataran',c:'merah',r:[230,987,100,165],note:'Dewan terbuka berbumbung, dengan pentas di hujung atas.'},
@@ -55,8 +55,8 @@ const F=[
 {id:'kiosk',n:'Kiosk Usahawan',t:'kemudahan',c:'kelabu',r:[600,1110,62,30]},
 {id:'stesen',n:'Stesen Kawalan Alam Sekitar',t:'kemudahan',c:'kelabu',r:[600,1190,28,30]},
 {id:'wawasanP',n:'Pondok Wawasan',t:'pondok',r:[118,800,28,22]},
-{id:'jauhari1',n:'Pondok Jauhari',t:'pondok',r:[338,1102,46,14]},
-{id:'jauhari2',n:'Pondok Jauhari',t:'pondok',r:[500,1102,46,14]},
+{id:'jauhari1',n:'Pondok Jauhari',t:'pondok',r:[338,1102,23,14]},
+{id:'jauhari2',n:'Pondok Jauhari',t:'pondok',r:[523,1102,23,14]},
 {id:'teratak',n:'Teratak Koperasi',t:'pondok',r:[417,995,36,20]},
 {id:'galeri',n:'Galeri RC',t:'pondok',r:[505,1000,46,17]},
 {id:'sudut',n:'Sudut Mesra',t:'pondok',r:[338,990,40,12]},
@@ -74,6 +74,7 @@ const F=[
 {id:'p3',n:'Parkir Terbuka 3',t:'parkir',r:[590,1002,130,92]},
 {id:'p4',n:'Parkir Terbuka 4',t:'parkir',r:[742,805,26,66]},
 {id:'p5',n:'Parkir Terbuka 5',t:'parkir',r:[485,760,220,30]},
+{id:'bangsalmoto',n:'Bangsal Motosikal',t:'parkir',c:'maroon',r:[776,896,19,70],note:'Ikut pin cikgu: panjang z 190.9-205.7 (14.8 m) pada x 167.3. Lebar 4 m ialah anggaran.'},
 {id:'p7',n:'Parkir Terbuka 7',t:'parkir',r:[58,330,38,150]},
 // ---------- TAMAN ----------
 {id:'t1',n:'Taman Pinggiran 1',t:'taman',poly:[[8,1188],[262,1218],[262,1234],[8,1204]]},
