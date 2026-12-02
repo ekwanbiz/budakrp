@@ -219,7 +219,9 @@ function gol(x, z, lebar, hadapKanan) {
 
 // ---------- Koridor berbumbung (Taman Refleksologi -> Tempat Letak Basikal) ----------
 const KORIDOR = [[29.8, 188.8, 72.4, 2.4], [99.8, 184.4, 2.4, 6.8], [99.8, 184.4, 45.7, 2.4],
-  [76.0, 185.3, 2.4, 3.5], [76.0, 191.2, 2.4, 3.7]]; // dua yang terakhir: silang utara-selatan (Frangipani <-> Bougainvilla), bumbung tak bertindih // [x, z, lebar, dalam] dalam meter
+  [76.0, 185.3, 2.4, 3.5], [76.0, 191.2, 2.4, 3.7],
+  [24.8, 175.2, 2.4, 13.6], [24.8, 188.8, 5.0, 2.4], [24.8, 191.2, 2.4, 16.5],
+  [91.0, 148.9, 13.9, 2.2], [102.7, 137.1, 2.2, 11.8], [102.7, 134.9, 56.1, 2.2]]; // koridor Ixora -> tepi barat dan utara Blok Kenanga // koridor utara-selatan di Taman Refleksologi, bersambung ke koridor utama // dua yang terakhir: silang utara-selatan (Frangipani <-> Bougainvilla), bumbung tak bertindih // [x, z, lebar, dalam] dalam meter
 for (const [x, z, w, d] of KORIDOR) { rata(x, z, w, d, '#b9b6ab', 0.06); bumbungTiang(x, z, w, d, 3.0, '#b5382c'); }
 
 // ---------- Kebun dan fertigasi (tepi pagar kiri, z 184.5-213.3) ----------
