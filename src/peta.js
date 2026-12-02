@@ -13,7 +13,7 @@ const F=[
  ['Aras G',['Laluan','Stor Sukan','Bilik Siaraya','Dataran Kastam']]]},
 {id:'kastam',n:'Dataran Kastam',t:'dataran',c:'birumuda',r:[235,787,150,24],note:'Ruang terbuka berbumbung di aras bawah Blok Ixora.'},
 {id:'frangipani',n:'Blok Frangipani',t:'blok',c:'kelabu',parts:[[155,805,243,65]],fl:[['Aras G',['Studio Seni 2','Studio Seni 1','Bilik Pengawas','4L / Peralihan','4K / 2R','(laluan)','3D / 2P','5G']]]},
-{id:'eboni',n:'Blok Eboni',t:'blok',c:'merah',r:[500,812,185,60],fl:[['Aras G',['Makmal Microsoft','Bilik Persediaan','Makmal Android']]]},
+{id:'eboni',n:'Blok Eboni',t:'blok',c:'merah',r:[500,812,185,43],fl:[['Aras G',['Makmal Microsoft','Bilik Persediaan','Makmal Android']]]},
 {id:'bougainvilla',n:'Blok Bougainvilla',t:'blok',c:'merah',r:[130,915,300,72],fl:[
  ['Aras 2',['Bilik Tayangan','4M / 1R','4N / 1P','4O / 1O','Bilik KDP','Bilik Fotografi','Stor Pengakap','Stor KRS']],
  ['Aras 1',['Bilik Media','Pusat Sumber Sekolah','Bilik Nilam','Tandas Guru (P)','Tandas Guru (L)']],
