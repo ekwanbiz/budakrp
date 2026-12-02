@@ -17,7 +17,7 @@ bekas.appendChild(pelukis.domElement);
 const pentas = new THREE.Scene();
 pentas.background = new THREE.Color('#9fd3f0');
 pentas.fog = new THREE.Fog('#9fd3f0', 90, 220);
-const kamera = new THREE.PerspectiveCamera(50, 1, 0.5, 400);
+const kamera = new THREE.PerspectiveCamera(50, 1, 0.5, 1500);
 
 pentas.add(new THREE.HemisphereLight('#ffffff', '#6a8a5a', 1.1));
 const matahari = new THREE.DirectionalLight('#fff4dd', 2.2);
@@ -233,11 +233,11 @@ const papan = [];
     if (!['blok', 'kemudahan', 'dataran'].includes(f.t) || f.id === 'sinar' || !(f.r || f.parts)) continue;
     const [x, y, w, h] = (f.parts ? f.parts[0] : f.r).map(M);
     const tinggi = f.t === 'blok' ? f.fl.length * TINGGI_ARAS : TINGGI_ARAS;
-    const sp = buat(f.n); sp.position.set(x + w / 2, tinggi + 2.2, y + h / 2); sp.userData.xz = [x + w / 2, y + h / 2];
+    const sp = buat(f.n); sp.position.set(x + w / 2, tinggi + 2.2, y + h / 2); sp.userData.xz = [x + w / 2, y + h / 2]; sp.userData.besar = f.t === 'blok' || f.id === 'pibg';
     sp.visible = false; pentas.add(sp); papan.push(sp);
   }
   const pd = F.find(f => f.id === 'padang').r.map(M);
-  const sp = buat('Padang Sekolah'); sp.position.set(pd[0] + pd[2] / 2, 3, pd[1] + pd[3] / 2); sp.userData.xz = [pd[0] + pd[2] / 2, pd[1] + pd[3] / 2]; pentas.add(sp); papan.push(sp);
+  const sp = buat('Padang Sekolah'); sp.position.set(pd[0] + pd[2] / 2, 3, pd[1] + pd[3] / 2); sp.userData.xz = [pd[0] + pd[2] / 2, pd[1] + pd[3] / 2]; sp.userData.besar = true; pentas.add(sp); papan.push(sp);
 }
 
 // ---------- Watak manusia (±1.65 m) ----------
@@ -287,6 +287,30 @@ const joy = { x: 0, y: 0 };
   dasar.addEventListener('pointermove', e => { if (e.pointerId === aktif) set(e); });
   const lepas = e => { if (e.pointerId !== aktif) return; aktif = null; joy.x = joy.y = 0; tombol.style.transform = ''; };
   dasar.addEventListener('pointerup', lepas); dasar.addEventListener('pointercancel', lepas);
+}
+
+// ---------- Zoom ----------
+let zum = 1, zumSasaran = 1;
+const ZUM_MIN = 0.45, ZUM_MAX = 28;
+const ubahZum = f => { zumSasaran = Math.min(ZUM_MAX, Math.max(ZUM_MIN, zumSasaran * f)); };
+pelukis.domElement.addEventListener('wheel', e => { e.preventDefault(); ubahZum(Math.exp(e.deltaY * 0.0012)); }, { passive: false });
+{
+  const jari = new Map(); let jarakLama = 0;
+  const c = pelukis.domElement;
+  c.addEventListener('pointerdown', e => { jari.set(e.pointerId, e); jarakLama = 0; });
+  c.addEventListener('pointermove', e => {
+    if (!jari.has(e.pointerId)) return; jari.set(e.pointerId, e);
+    if (jari.size === 2) {
+      const [a, b] = [...jari.values()]; const j = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+      if (jarakLama) ubahZum(jarakLama / j); jarakLama = j;
+    }
+  });
+  const tamat = e => { jari.delete(e.pointerId); jarakLama = 0; };
+  c.addEventListener('pointerup', tamat); c.addEventListener('pointercancel', tamat);
+  document.getElementById('zdekat').onclick = () => ubahZum(0.7);
+  document.getElementById('zjauh').onclick = () => ubahZum(1.43);
+  document.getElementById('zpeta').onclick = () => { zumSasaran = zumSasaran > 14 ? 1 : 24; };
+  addEventListener('keydown', e => { if (e.code === 'Equal' || e.code === 'NumpadAdd') ubahZum(0.8); if (e.code === 'Minus' || e.code === 'NumpadSubtract') ubahZum(1.25); if (e.code === 'KeyM') zumSasaran = zumSasaran > 14 ? 1 : 24; });
 }
 
 // ---------- Fizik gerak ----------
@@ -361,14 +385,17 @@ pelukis.setAnimationLoop(() => {
     b.mat.opacity += ((di ? 0.25 : 1) - b.mat.opacity) * Math.min(1, dt * 8);
   }
   // kamera ikut dari belakang-atas
-  const sasaranKam = new THREE.Vector3(p.x, p.y + 11, p.z + 10);
+  zum += (zumSasaran - zum) * Math.min(1, dt * 6);
+  pentas.fog.far = 220 * Math.max(1, zum); pentas.fog.near = 90 * Math.max(1, zum);
+  const sasaranKam = new THREE.Vector3(p.x, p.y + 11 * zum, p.z + 10 * zum);
   if (!kameraSedia) { kedudukanKamera.copy(sasaranKam); kameraSedia = true; }
   kedudukanKamera.lerp(sasaranKam, Math.min(1, dt * 5));
   kamera.position.copy(kedudukanKamera);
-  kamera.lookAt(kedudukanKamera.x, 1, kedudukanKamera.z - 10);
+  kamera.lookAt(kedudukanKamera.x, 1, kedudukanKamera.z - 10 * zum);
   matahari.position.set(p.x + 25, 45, p.z + 15); matahari.target.position.set(p.x, 0, p.z);
 
-  for (const sp of papan) sp.visible = Math.hypot(sp.userData.xz[0] - p.x, sp.userData.xz[1] - p.z) < 70;
+  const kk = Math.max(1, zum / 5.5);
+  for (const sp of papan) { sp.visible = (zum > 4 ? sp.userData.besar : Math.hypot(sp.userData.xz[0] - p.x, sp.userData.xz[1] - p.z) < 70); sp.scale.set(8 * kk, 1.5 * kk, 1); }
   masaNama -= dt; if (masaNama <= 0) { masaNama = 0.25; kemasNama(p); }
   pelukis.render(pentas, kamera);
 });
