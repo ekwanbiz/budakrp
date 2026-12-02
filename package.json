@@ -1,0 +1,27 @@
+{
+  "name": "budakrp",
+  "version": "0.1.0",
+  "description": "BUDAK RP: game 3D SMK Rantau Panjang",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ekwanbiz/budakrp.git"
+  },
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/ekwanbiz/budakrp/issues"
+  },
+  "homepage": "https://github.com/ekwanbiz/budakrp#readme",
+  "dependencies": {
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "vite": "^6.4.6"
+  },
+  "private": true,
+  "type": "module"
+}
