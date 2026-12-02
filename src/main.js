@@ -217,6 +217,10 @@ function gol(x, z, lebar, hadapKanan) {
   }
 }
 
+// ---------- Koridor berbumbung (Taman Refleksologi -> Tempat Letak Basikal) ----------
+const KORIDOR = [[29.8, 188.8, 72.4, 2.4], [99.8, 184.4, 2.4, 6.8], [99.8, 184.4, 45.7, 2.4]]; // [x, z, lebar, dalam] dalam meter
+for (const [x, z, w, d] of KORIDOR) { rata(x, z, w, d, '#b9b6ab', 0.06); bumbungTiang(x, z, w, d, 3.0, '#b5382c'); }
+
 // ---------- Pokok ----------
 {
   const batang = new THREE.CylinderGeometry(0.2, 0.28, 2.2, 6), daun = new THREE.IcosahedronGeometry(1.7, 0);
@@ -224,6 +228,7 @@ function gol(x, z, lebar, hadapKanan) {
   const letak = (x, z) => {
     if (z > 235 && z < 242 && x > 76 && x < 107) return;
     if (x > 164 && x < 171 && z > 189.5 && z < 207) return; // bangsal motosikal // kosongkan barisan tiang bendera
+    for (const [kx, kz, kw, kd] of KORIDOR) if (x > kx - 1.5 && x < kx + kw + 1.5 && z > kz - 1.5 && z < kz + kd + 1.5) return;
     for (const h of halangan) if (x > h.x0 - 1.5 && x < h.x1 + 1.5 && z > h.z0 - 1.5 && z < h.z1 + 1.5) return;
     const t = new THREE.Mesh(batang, bb); t.position.set(x, 1.1, z); t.castShadow = true;
     const d = new THREE.Mesh(daun, bd); d.position.set(x, 3.4, z); d.castShadow = true; pentas.add(t, d);
@@ -292,9 +297,7 @@ const benderaBergerak = [];
     ['Wilayah Persekutuan', jalur(['#1e3a8a', '#ffffff'], false)],
   ];
   const senaraiB = [...kiri, ['Malaysia', jalurGemilang], ...kanan];
-  const x0 = 79.0, x1 = 104.2, z = 238.2;
-  senaraiB.forEach(([nama, lukis], i) => {
-    const x = x0 + ((x1 - x0) * i) / (senaraiB.length - 1);
+  const pasang = (nama, lukis, x, z, fasa) => {
     const malaysia = nama === 'Malaysia';
     const tinggi = malaysia ? 8.5 : 6.5, lebar = malaysia ? 1.7 : 1.3, tbg = malaysia ? 0.85 : 0.65;
     const tiang = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, tinggi, 8), mat('#d8d8d8'));
@@ -303,9 +306,15 @@ const benderaBergerak = [];
     const geo = new THREE.PlaneGeometry(lebar, tbg, 10, 1);
     const bd = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tekstur(lukis), side: THREE.DoubleSide }));
     bd.position.set(x + lebar / 2 + 0.05, tinggi - tbg / 2 - 0.1, z); pentas.add(bd);
-    benderaBergerak.push({ geo, asal: Float32Array.from(geo.attributes.position.array), lebar, fasa: i * 0.7 });
+    benderaBergerak.push({ geo, asal: Float32Array.from(geo.attributes.position.array), lebar, fasa });
     halangan.push({ x0: x - 0.12, x1: x + 0.12, z0: z - 0.12, z1: z + 0.12 });
-  });
+  };
+  // Barisan utama di Parkir Terbuka 1
+  const x0 = 79.0, x1 = 104.2, zBaris = 238.2;
+  senaraiB.forEach(([nama, lukis], i) => pasang(nama, lukis, x0 + ((x1 - x0) * i) / (senaraiB.length - 1), zBaris, i * 0.7));
+  // Tiga tiang di tepi pentas Dataran Sinar Ilmu (sementara: Selangor, Jalur Gemilang, Sabah. Cikgu akan tukar)
+  const lukisan = Object.fromEntries(senaraiB);
+  [['Selangor', 103.6], ['Malaysia', 106.0], ['Sabah', 108.4]].forEach(([nama, z], i) => pasang(nama, lukisan[nama], 151.2, z, 5 + i * 0.9));
 }
 
 // ---------- Watak manusia (±1.65 m) ----------
