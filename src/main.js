@@ -240,40 +240,37 @@ const KORIDOR = [[29.8, 188.8, 72.4, 2.4], [99.8, 184.4, 2.4, 6.8], [99.8, 184.4
   [71.3, 212.6, 84.8, 2.2], [153.9, 214.8, 2.2, 50.0], // koridor utara-selatan di timur Parkir 3 (ke Parkir Terbuka 2)
   [37.3, 212.5, 11.7, 2.2],
   [26.0, 151.1, 2.2, 24.1]]; // Anjung Koperasi -> Dataran PIBG (dataran sudah berbumbung) // koridor sepanjang tepi utara Blok Ixora // koridor Ixora -> tepi barat dan utara Blok Kenanga // koridor utara-selatan di Taman Refleksologi, bersambung ke koridor utama // dua yang terakhir: silang utara-selatan (Frangipani <-> Bougainvilla), bumbung tak bertindih // [x, z, lebar, dalam] dalam meter
-for (const [x, z, w, d] of KORIDOR) { rata(x, z, w, d, '#b9b6ab', 0.06); bumbungTiang(x, z, w, d, 3.0, '#b5382c', true); }
-
-// ---------- Koridor melengkung merentas jalan kereta (Parkir Terbuka 3 -> Taman Landskap) ----------
-const LENGKUNG = [149.6, 207.8, 12.6, 11.5]; // kotak sempadan [x, z, lebar, dalam], untuk kosongkan pokok
-{
-  const A = [149.6, 218.0], K1 = [152.5, 209.0], B = [159.6, 209.0], lebar = 2.2, tinggiBumbung = 3.6; // lengkung Bezier A -> B
-  const jalan = [[150.9, 223.7], [153.4, 214.9], [158.5, 208.9]]; // garisan tengah jalan kereta di situ
-  const jarakKeJalan = (x, z) => Math.min(...[0, 1].map(i => {
-    const [ax, az] = jalan[i], [bx, bz] = jalan[i + 1], dx = bx - ax, dz = bz - az;
-    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
-    return Math.hypot(x - (ax + t * dx), z - (az + t * dz));
-  }));
-  const titik = (t) => [(1 - t) ** 2 * A[0] + 2 * (1 - t) * t * K1[0] + t * t * B[0], (1 - t) ** 2 * A[1] + 2 * (1 - t) * t * K1[1] + t * t * B[1]];
-  const N = 16;
-  for (let i = 0; i < N; i++) {
-    const [x0, z0] = titik(i / N), [x1, z1] = titik((i + 1) / N);
-    const pj = Math.hypot(x1 - x0, z1 - z0) + 0.15, mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, sudut = -Math.atan2(z1 - z0, x1 - x0);
-    const lantai = new THREE.Mesh(new THREE.BoxGeometry(pj, 0.04, lebar), mat('#b9b6ab'));
-    lantai.position.set(mx, 0.065, mz); lantai.rotation.y = sudut; lantai.receiveShadow = true;
-    const mb = mat('#b5382c', { transparent: true, opacity: 1 });
-    const atap = new THREE.Mesh(new THREE.BoxGeometry(pj, 0.25, lebar + 0.3), mb);
-    atap.position.set(mx, tinggiBumbung, mz); atap.rotation.y = sudut; atap.castShadow = true;
-    pentas.add(lantai, atap);
-    bumbungBoleh.push({ x0: mx - 1.5, x1: mx + 1.5, z0: mz - 1.5, z1: mz + 1.5, mat: mb });
-    if (i % 3 === 0 && jarakKeJalan(mx, mz) > 3.4) { // tiang di tepi laluan; tiada tiang di atas jalan supaya kereta boleh lalu
-      const nx = -Math.sin(sudut) * 0, ux = (x1 - x0) / (pj - 0.15), uz = (z1 - z0) / (pj - 0.15);
-      for (const sisi of [-1, 1]) {
-        const px = mx + (-uz) * sisi * (lebar / 2), pz = mz + ux * sisi * (lebar / 2);
-        const t = new THREE.Mesh(new THREE.BoxGeometry(0.3, tinggiBumbung, 0.3), mat('#9aa1a6'));
-        t.position.set(px, tinggiBumbung / 2, pz); t.castShadow = true; pentas.add(t);
-        halangan.push({ x0: px - 0.15, x1: px + 0.15, z0: pz - 0.15, z1: pz + 0.15 });
-      }
+// Di mana koridor melintasi jalan kereta: bumbung dan lantai putus sepanjang lebar jalan, diganti lintasan zebra
+function lintasanJalan(ax, az, bx, bz) { // senarai [mula, akhir] sepanjang garisan tengah koridor (meter dari titik mula)
+  const rx = bx - ax, rz = bz - az, pj = Math.hypot(rx, rz), out = [];
+  for (const [[cx, cz], [ex, ez]] of SEGJALAN) {
+    const sx = ex - cx, sz = ez - cz, sl = Math.hypot(sx, sz); if (sl < 1e-6) continue;
+    const bawah = rx * sz - rz * sx; if (Math.abs(bawah) / (pj * sl) < 0.4) continue; // selari: bukan lintasan
+    const t = ((cx - ax) * sz - (cz - az) * sx) / bawah, u = ((cx - ax) * rz - (cz - az) * rx) / bawah;
+    if (t < 0 || t > 1 || u < 0 || u > 1) continue;
+    const sin = Math.abs(bawah) / (pj * sl), sisi = Math.min(6, LEBAR_JALAN / 2 / sin + 0.3);
+    out.push([t * pj - sisi, t * pj + sisi]);
+  }
+  out.sort((a, b) => a[0] - b[0]);
+  const gabung = [];
+  for (const iv of out) { const l = gabung[gabung.length - 1]; if (l && iv[0] <= l[1]) l[1] = Math.max(l[1], iv[1]); else gabung.push([...iv]); }
+  return gabung;
+}
+for (const [x, z, w, d] of KORIDOR) {
+  const mendatar = w >= d, pj = mendatar ? w : d;
+  const [ax, az, bx, bz] = mendatar ? [x, z + d / 2, x + w, z + d / 2] : [x + w / 2, z, x + w / 2, z + d];
+  const jalan = lintasanJalan(ax, az, bx, bz).map(([a, b]) => [Math.max(0, a), Math.min(pj, b)]).filter(([a, b]) => b > a);
+  const bina = (a, b) => { if (b - a < 0.6) return; // sebahagian koridor yang berbumbung
+    const rx = mendatar ? x + a : x, rz = mendatar ? z : z + a, rw = mendatar ? b - a : w, rd = mendatar ? d : b - a;
+    rata(rx, rz, rw, rd, '#b9b6ab', 0.06); bumbungTiang(rx, rz, rw, rd, 3.0, '#b5382c', true); };
+  let kini = 0;
+  for (const [a, b] of jalan) {
+    bina(kini, a); kini = b;
+    for (let u = a + 0.5; u < b - 0.2; u += 0.75) { // garisan zebra merentas lebar koridor
+      garis(mendatar ? x + u : x + w / 2, mendatar ? z + d / 2 : z + u, mendatar ? 0.4 : w, mendatar ? d : 0.4, 0.09);
     }
   }
+  bina(kini, pj);
 }
 
 // ---------- Kebun dan fertigasi (tepi pagar kiri, z 184.5-213.3) ----------
@@ -308,7 +305,6 @@ const KEBUN = [1.8, 184.5, 4.6, 28.8]; // [x, z, lebar, dalam] dalam meter
     if (z > 235 && z < 242 && x > 76 && x < 107) return;
     if (x > 164 && x < 171 && z > 189.5 && z < 207) return; // bangsal motosikal // kosongkan barisan tiang bendera
     if (x > KEBUN[0] - 1.5 && x < KEBUN[0] + KEBUN[2] + 1.5 && z > KEBUN[1] - 1.5 && z < KEBUN[1] + KEBUN[3] + 1.5) return;
-    if (x > LENGKUNG[0] - 1.5 && x < LENGKUNG[0] + LENGKUNG[2] + 1.5 && z > LENGKUNG[1] - 1.5 && z < LENGKUNG[1] + LENGKUNG[3] + 1.5) return;
     for (const [kx, kz, kw, kd] of KORIDOR) if (x > kx - 1.5 && x < kx + kw + 1.5 && z > kz - 1.5 && z < kz + kd + 1.5) return;
     for (const h of halangan) if (x > h.x0 - 1.5 && x < h.x1 + 1.5 && z > h.z0 - 1.5 && z < h.z1 + 1.5) return;
     const t = new THREE.Mesh(batang, bb); t.position.set(x, 1.1, z); t.castShadow = true;
