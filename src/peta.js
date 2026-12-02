@@ -6,7 +6,7 @@ const J2='Dua kelas dalam satu petak (cth. 4J / 2J) berkongsi bilik yang sama.';
 const F=[
 // ---------- BLOK ----------
 {id:'jasmine',n:'Blok Jasmine',t:'blok',c:'biru',r:[168,628,275,66],fl:[['Aras G',['5P / 2O','5O / 2N','5N / 2M','5M / 2L','4H / 2K','4F / 2D']]]},
-{id:'ixora',n:'Blok Ixora',t:'blok',c:'merah',r:[125,715,305,72],fl:[
+{id:'ixora',n:'Blok Ixora',t:'blok',c:'merah',r:[136,715,294,72],fl:[
  ['Aras 3',['Tandas Murid (L)','4J / 2J','4I / 2I','4G / 2H','4E / 2G','4D / 2F','Bilik Elektrik']],
  ['Aras 2',['Tandas Murid (P)','Bilik Moral','Bilik Muzik','4A / 2B','4B / 2C','4C / 2E']],
  ['Aras 1',['Tandas','Bilik Kesihatan','Studio Seni 4','Bilik STEM','Bilik Ibnu Sina']],
@@ -54,7 +54,7 @@ const F=[
 {id:'kawalan',n:'Pondok Kawalan',t:'pondok',r:[310,1213,42,20]},
 {id:'kiosk',n:'Kiosk Usahawan',t:'kemudahan',c:'kelabu',r:[600,1110,62,30]},
 {id:'stesen',n:'Stesen Kawalan Alam Sekitar',t:'kemudahan',c:'kelabu',r:[600,1190,28,30]},
-{id:'wawasanP',n:'Pondok Wawasan',t:'pondok',r:[118,800,28,22]},
+{id:'wawasanP',n:'Pondok Wawasan',t:'pondok',r:[136,800,10,22]},
 {id:'jauhari1',n:'Pondok Jauhari',t:'pondok',r:[338,1102,23,14]},
 {id:'jauhari2',n:'Pondok Jauhari',t:'pondok',r:[523,1102,23,14]},
 // ---------- SUKAN & DATARAN ----------
