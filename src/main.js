@@ -84,8 +84,74 @@ function kotak(x, z, w, d, tinggi, wall, atap, solid = true, aras = 0) {
   const a = new THREE.Mesh(new THREE.BoxGeometry(w + 0.6, 0.25, d + 0.6), mat(atap));
   a.position.set(x + w / 2, tinggi + 0.12, z + d / 2); a.castShadow = true;
   g.add(b, a); pentas.add(g);
+  if (aras && atap === ROOF.merah[0]) { // bumbung merah berbentuk A (gabel), rabung ikut sisi panjang
+    const ikutX = w >= d, pendek = ikutX ? d : w, pjg = (ikutX ? w : d) + 0.6, hw = pendek / 2 + 0.3, th = Math.min(3.2, pendek * 0.24);
+    const bentuk = new THREE.Shape([new THREE.Vector2(-hw, 0), new THREE.Vector2(hw, 0), new THREE.Vector2(0, th)]);
+    const gabel = new THREE.Mesh(new THREE.ExtrudeGeometry(bentuk, { depth: pjg, bevelEnabled: false }), mat(atap));
+    if (ikutX) { gabel.rotation.y = Math.PI / 2; gabel.position.set(x - 0.3, tinggi + 0.24, z + d / 2); }
+    else gabel.position.set(x + w / 2, tinggi + 0.24, z - 0.3);
+    gabel.castShadow = true; g.add(gabel);
+  }
   if (solid) halangan.push({ x0: x, x1: x + w, z0: z, z1: z + d });
   return g;
+}
+// Pondok lepak: terbuka, lantai simen, 4 tiang kayu, bumbung piramid, bangku di dua sisi dan meja di tengah
+function pondokLepak(x, z, w, d) {
+  const kayu = mat('#7a5230'), kayuCerah = mat('#a9794a'), T = 2.4, cx = x + w / 2, cz = z + d / 2;
+  rata(x, z, w, d, '#bdb9ad', 0.1);
+  for (const [px, pz] of [[x + 0.15, z + 0.15], [x + w - 0.15, z + 0.15], [x + 0.15, z + d - 0.15], [x + w - 0.15, z + d - 0.15]]) {
+    const t = new THREE.Mesh(new THREE.BoxGeometry(0.22, T, 0.22), kayu); t.position.set(px, T / 2, pz); t.castShadow = true; pentas.add(t);
+    halangan.push({ x0: px - 0.12, x1: px + 0.12, z0: pz - 0.12, z1: pz + 0.12 });
+  }
+  const mb = mat('#8e3a36', { transparent: true, opacity: 1 });
+  const atap = new THREE.Mesh(new THREE.ConeGeometry(0.5, 1.3, 4), mb); // piramid, diregang ikut saiz pondok
+  atap.rotation.y = Math.PI / 4; atap.scale.set((w + 0.9) / 0.707, 1, (d + 0.9) / 0.707); atap.position.set(cx, T + 0.65, cz); atap.castShadow = true; pentas.add(atap);
+  bumbungBoleh.push({ x0: x, x1: x + w, z0: z, z1: z + d, mat: mb });
+  for (const bz of [z + 0.4, z + d - 0.4]) { // dua bangku panjang
+    const duduk = new THREE.Mesh(new THREE.BoxGeometry(w - 1.0, 0.1, 0.45), kayuCerah); duduk.position.set(cx, 0.5, bz); duduk.castShadow = true;
+    const kaki = new THREE.Mesh(new THREE.BoxGeometry(w - 1.4, 0.4, 0.12), kayu); kaki.position.set(cx, 0.28, bz);
+    pentas.add(duduk, kaki); halangan.push({ x0: x + 0.5, x1: x + w - 0.5, z0: bz - 0.22, z1: bz + 0.22 });
+  }
+  const meja = new THREE.Mesh(new THREE.BoxGeometry(w - 1.6, 0.1, 0.7), kayuCerah); meja.position.set(cx, 0.8, cz); meja.castShadow = true;
+  const kakiMeja = new THREE.Mesh(new THREE.BoxGeometry(w - 2.2, 0.7, 0.14), kayu); kakiMeja.position.set(cx, 0.43, cz);
+  pentas.add(meja, kakiMeja); halangan.push({ x0: x + 0.8, x1: x + w - 0.8, z0: cz - 0.35, z1: cz + 0.35 });
+}
+// Pondok Kawalan: bilik guard bertingkap kaca di hujung dekat jalan, anjung menunggu berbangku, bumbung rata, papan nama dan palang
+function pondokGuard(x, z, w, d) {
+  const T = 2.7, wb = Math.min(4.6, w * 0.52), dinding = mat('#f1ede2'), jalur = mat('#1f3f7a'), kaca = mat('#4f7896', { roughness: 0.2 }), putih = mat('#ffffff');
+  const tambah = (geo, m, px, py, pz) => { const o = new THREE.Mesh(geo, m); o.position.set(px, py, pz); o.castShadow = true; pentas.add(o); return o; };
+  rata(x - 0.3, z - 0.3, w + 0.6, d + 0.6, '#bdb9ad', 0.08);                                  // tapak simen
+  tambah(new THREE.BoxGeometry(wb, T, d), dinding, x + wb / 2, T / 2, z + d / 2);              // bilik guard
+  tambah(new THREE.BoxGeometry(wb + 0.04, 0.5, d + 0.04), jalur, x + wb / 2, 0.25, z + d / 2); // jalur biru di kaki dinding
+  halangan.push({ x0: x, x1: x + wb, z0: z, z1: z + d });
+  // tingkap kaca: menghadap jalan (barat), pintu pagar (selatan) dan dalam sekolah (utara)
+  tambah(new THREE.BoxGeometry(0.06, 1.1, d - 1.0), kaca, x - 0.02, 1.55, z + d / 2);
+  tambah(new THREE.BoxGeometry(wb - 1.0, 1.1, 0.06), kaca, x + wb / 2, 1.55, z + d + 0.02);
+  tambah(new THREE.BoxGeometry(wb - 1.0, 1.1, 0.06), kaca, x + wb / 2, 1.55, z - 0.02);
+  tambah(new THREE.BoxGeometry(0.1, 0.08, d - 0.8), putih, x - 0.06, 0.98, z + d / 2);        // ambang kaunter
+  tambah(new THREE.BoxGeometry(0.06, 2.1, 0.95), mat('#7a5230'), x + wb + 0.02, 1.05, z + d / 2); // pintu ke anjung
+  // anjung menunggu: dua tiang dan bangku
+  for (const pz of [z + 0.15, z + d - 0.15]) { tambah(new THREE.BoxGeometry(0.2, T, 0.2), mat('#9aa1a6'), x + w - 0.15, T / 2, pz); halangan.push({ x0: x + w - 0.27, x1: x + w - 0.03, z0: pz - 0.12, z1: pz + 0.12 }); }
+  tambah(new THREE.BoxGeometry(w - wb - 1.2, 0.1, 0.45), mat('#a9794a'), x + wb + (w - wb) / 2, 0.5, z + 0.45);
+  tambah(new THREE.BoxGeometry(w - wb - 1.6, 0.4, 0.12), mat('#7a5230'), x + wb + (w - wb) / 2, 0.28, z + 0.45);
+  halangan.push({ x0: x + wb + 0.6, x1: x + w - 0.6, z0: z + 0.2, z1: z + 0.7 });
+  // bumbung rata berjuntai
+  const mb = mat('#1f3f7a', { transparent: true, opacity: 1 });
+  tambah(new THREE.BoxGeometry(w + 1.4, 0.22, d + 1.4), mb, x + w / 2, T + 0.11, z + d / 2);
+  tambah(new THREE.BoxGeometry(w + 1.5, 0.08, d + 1.5), putih, x + w / 2, T + 0.26, z + d / 2);
+  bumbungBoleh.push({ x0: x + wb, x1: x + w, z0: z, z1: z + d, mat: mb });
+  // papan nama di muka selatan dan barat
+  const c = document.createElement('canvas'); c.width = 512; c.height = 96; const g = c.getContext('2d');
+  g.fillStyle = '#1f3f7a'; g.fillRect(0, 0, 512, 96); g.fillStyle = '#fff'; g.font = 'bold 52px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('PONDOK KAWALAN', 256, 50, 490);
+  const tp = new THREE.CanvasTexture(c); tp.colorSpace = THREE.SRGBColorSpace; const bp = new THREE.MeshBasicMaterial({ map: tp });
+  const p1 = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.6), bp); p1.position.set(x + wb / 2, 2.4, z + d + 0.04); pentas.add(p1);
+  const p2 = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.6), bp); p2.rotation.y = -Math.PI / 2; p2.position.set(x - 0.04, 2.4, z + d / 2); pentas.add(p2);
+  // palang pintu masuk (terangkat, kereta dan murid boleh lalu)
+  const bx = x - 2.2, bz = z + d + 1.6;
+  tambah(new THREE.BoxGeometry(0.35, 1.1, 0.35), mat('#f2c230'), bx, 0.55, bz); halangan.push({ x0: bx - 0.2, x1: bx + 0.2, z0: bz - 0.2, z1: bz + 0.2 });
+  const lengan = new THREE.Group(); lengan.position.set(bx, 1.0, bz); lengan.rotation.z = -Math.PI * 0.36;
+  for (let i = 0; i < 6; i++) { const sg = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.12, 0.12), mat(i % 2 ? '#ffffff' : '#d0342c')); sg.position.set(-0.4 - i * 0.8, 0, 0); sg.castShadow = true; lengan.add(sg); }
+  pentas.add(lengan);
 }
 function bumbungTiang(x, z, w, d, tinggi, atap, tanpaDiJalan = false) {
   const mb = mat(atap, { transparent: true, opacity: 1 });
@@ -122,7 +188,7 @@ for (const f of F) {
     if (f.t === 'sukan') { rata(X, Z, W, D, f.id === 'padang' ? '#4e9a45' : f.id === 'takraw' ? '#2f6fb8' : '#8d9499', 0.03); continue; }
     if (f.t === 'taman') { rata(X, Z, W, D, WARNA_TAMAN, 0.03); continue; }
     if (f.t === 'parkir' && !BUMBUNG.has(f.id)) { rata(X, Z, W, D, WARNA_PARKIR, 0.03); continue; }
-    if (BUMBUNG.has(f.id)) { rata(X, Z, W, D, '#a9a9a0', 0.03); bumbungTiang(X, Z, W, D, 3.6, atap); continue; }
+    if (BUMBUNG.has(f.id)) { rata(X, Z, W, D, '#a9a9a0', 0.03); bumbungTiang(X, Z, W, D, f.id === 'pibg' ? 3 * TINGGI_ARAS : 3.6, atap); continue; }
     if (f.id === 'sinar') { // kawasan parkir terbuka, dikelilingi jalan (x 124-154, z 84-129.5)
       rata(X, Z, W, D, WARNA_PARKIR, 0.03);
       for (const [za, zb] of [[86.5, 91.5], [94, 104], [111, 121]]) {
@@ -139,6 +205,8 @@ for (const f of F) {
       halangan.push({ x0: X, x1: X + W, z0: Z, z1: Z + D }); continue;
     }
     if (f.t === 'blok') kotak(X, Z, W, D, tinggiBlok, '#ece6d6', atap, true, f.fl ? f.fl.length : 1);
+    else if (f.id.startsWith('jauhari')) pondokLepak(X, Z, W, D);
+    else if (f.id === 'kawalan') pondokGuard(X, Z, W, D);
     else if (f.t === 'pondok') kotak(X, Z, W, D, 2.8, '#d8cdb8', atap);
     else kotak(X, Z, W, D, TINGGI_ARAS, f.t === 'kemudahan' ? '#ece6d6' : '#cfd4d8', atap, true, f.t === 'kemudahan' ? 1 : 0);
   }
