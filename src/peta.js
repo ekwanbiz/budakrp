@@ -5,7 +5,7 @@ const K=0.213;
 const J2='Dua kelas dalam satu petak (cth. 4J / 2J) berkongsi bilik yang sama.';
 const F=[
 // ---------- BLOK ----------
-{id:'jasmine',n:'Blok Jasmine',t:'blok',c:'biru',r:[168,628,275,84],fl:[['Aras G',['5P / 2O','5O / 2N','5N / 2M','5M / 2L','4H / 2K','4F / 2D']]]},
+{id:'jasmine',n:'Blok Jasmine',t:'blok',c:'biru',r:[168,628,275,66],fl:[['Aras G',['5P / 2O','5O / 2N','5N / 2M','5M / 2L','4H / 2K','4F / 2D']]]},
 {id:'ixora',n:'Blok Ixora',t:'blok',c:'merah',r:[125,715,305,72],fl:[
  ['Aras 3',['Tandas Murid (L)','4J / 2J','4I / 2I','4G / 2H','4E / 2G','4D / 2F','Bilik Elektrik']],
  ['Aras 2',['Tandas Murid (P)','Bilik Moral','Bilik Muzik','4A / 2B','4B / 2C','4C / 2E']],
@@ -38,7 +38,7 @@ const F=[
 {id:'dahlia',n:'Blok Dahlia',t:'blok',c:'kelabu',parts:[[35,792,75,210],[70,722,50,70]],fl:[['Aras G',['Bilik BBM','Stor','Bengkel Teknologi 2','Bengkel Elektrik & Elektronik 2','Bengkel Teknologi 1','Bengkel Elektrik & Elektronik 1']]],note:'Nama penuh bengkel tak dapat dibaca dengan jelas pada pelan.'},
 {id:'gaharu',n:'Blok Gaharu',t:'blok',c:'merah',r:[810,885,60,58],fl:[['Aras G',['Studio Landskap','Bengkel Landskap']]],note:'Dalam pelan, Blok Gaharu bersambung hingga ke Surau An-Nur.'},
 // ---------- KEMUDAHAN ----------
-{id:'kantin',n:'Kantin',t:'kemudahan',c:'kelabu',r:[95,1040,135,85],note:'Blok Cempaka.'},
+{id:'kantin',n:'Kantin',t:'kemudahan',c:'kelabu',parts:[[95,1040,135,85],[110,1125,115,64]],note:'Blok Cempaka. Sambungan ke selatan ikut pin cikgu (x 23.4-48, z 240-253.3).'},
 {id:'pibg',n:'Dataran PIBG',t:'dataran',c:'merah',r:[230,987,100,165],note:'Dewan terbuka berbumbung, dengan pentas di hujung atas.'},
 {id:'surau',n:'Surau An-Nur',t:'kemudahan',c:'merah',r:[735,1022,145,145]},
 {id:'wakaf',n:'Wakaf An-Nur',t:'pondok',r:[772,1170,34,18]},
@@ -55,8 +55,8 @@ const F=[
 {id:'kiosk',n:'Kiosk Usahawan',t:'kemudahan',c:'kelabu',r:[600,1110,62,30]},
 {id:'stesen',n:'Stesen Kawalan Alam Sekitar',t:'kemudahan',c:'kelabu',r:[600,1190,28,30]},
 {id:'wawasanP',n:'Pondok Wawasan',t:'pondok',r:[118,800,28,22]},
-{id:'jauhari1',n:'Pondok Jauhari',t:'pondok',r:[338,1093,46,14]},
-{id:'jauhari2',n:'Pondok Jauhari',t:'pondok',r:[500,1093,46,14]},
+{id:'jauhari1',n:'Pondok Jauhari',t:'pondok',r:[338,1102,46,14]},
+{id:'jauhari2',n:'Pondok Jauhari',t:'pondok',r:[500,1102,46,14]},
 {id:'teratak',n:'Teratak Koperasi',t:'pondok',r:[417,995,36,20]},
 {id:'galeri',n:'Galeri RC',t:'pondok',r:[505,1000,46,17]},
 {id:'sudut',n:'Sudut Mesra',t:'pondok',r:[338,990,40,12]},
