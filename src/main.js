@@ -87,7 +87,7 @@ for (const f of F) {
   for (const [x, y, w, h] of rects) {
     const X = M(x), Z = M(y), W = M(w), D = M(h);
     if (f.id === 'padang') { rata(X, Z, W, D, '#4e9a45', 0.02); continue; }
-    if (f.t === 'sukan') { rata(X, Z, W, D, f.id === 'padang' ? '#4e9a45' : '#8d9499', 0.03); continue; }
+    if (f.t === 'sukan') { rata(X, Z, W, D, f.id === 'padang' ? '#4e9a45' : f.id === 'takraw' ? '#2f6fb8' : '#8d9499', 0.03); continue; }
     if (f.t === 'taman') { rata(X, Z, W, D, WARNA_TAMAN, 0.03); continue; }
     if (f.t === 'parkir' && !BUMBUNG.has(f.id)) { rata(X, Z, W, D, WARNA_PARKIR, 0.03); continue; }
     if (BUMBUNG.has(f.id)) { rata(X, Z, W, D, '#a9a9a0', 0.03); bumbungTiang(X, Z, W, D, 3.6, atap); continue; }
@@ -101,6 +101,11 @@ for (const f of F) {
       continue;
     }
     if (f.t === 'dataran') { rata(X, Z, W, D, '#b9b5a5', 0.03); continue; }
+    if (f.t === 'pentas') { // pentas simen rendah, boleh dilanggar
+      const m = new THREE.Mesh(new THREE.BoxGeometry(W, 1.2, D), mat('#b9b9b3'));
+      m.position.set(X + W / 2, 0.6, Z + D / 2); m.castShadow = m.receiveShadow = true; pentas.add(m);
+      halangan.push({ x0: X, x1: X + W, z0: Z, z1: Z + D }); continue;
+    }
     if (f.t === 'blok') kotak(X, Z, W, D, tinggiBlok, '#cfd4d8', atap);
     else if (f.t === 'pondok') kotak(X, Z, W, D, 2.8, '#d8cdb8', atap);
     else kotak(X, Z, W, D, TINGGI_ARAS, '#cfd4d8', atap);
@@ -217,6 +222,7 @@ function gol(x, z, lebar, hadapKanan) {
   const batang = new THREE.CylinderGeometry(0.2, 0.28, 2.2, 6), daun = new THREE.IcosahedronGeometry(1.7, 0);
   const bb = mat('#6b4a2f'), bd = mat('#2f7d3a');
   const letak = (x, z) => {
+    if (z > 235 && z < 242 && x > 76 && x < 107) return; // kosongkan barisan tiang bendera
     for (const h of halangan) if (x > h.x0 - 1.5 && x < h.x1 + 1.5 && z > h.z0 - 1.5 && z < h.z1 + 1.5) return;
     const t = new THREE.Mesh(batang, bb); t.position.set(x, 1.1, z); t.castShadow = true;
     const d = new THREE.Mesh(daun, bd); d.position.set(x, 3.4, z); d.castShadow = true; pentas.add(t, d);
@@ -247,6 +253,58 @@ const papan = [];
   }
   const pd = F.find(f => f.id === 'padang').r.map(M);
   const sp = buat('Padang Sekolah'); sp.position.set(pd[0] + pd[2] / 2, 3, pd[1] + pd[3] / 2); sp.userData.xz = [pd[0] + pd[2] / 2, pd[1] + pd[3] / 2]; sp.userData.besar = true; pentas.add(sp); papan.push(sp);
+}
+
+// ---------- Barisan tiang bendera (13 negeri + Wilayah Persekutuan, Jalur Gemilang di tengah) ----------
+// Jalur Gemilang dilukis betul. Bendera negeri ialah versi ringkas (warna utama sahaja), bukan rekaan rasmi.
+const benderaBergerak = [];
+{
+  const tekstur = (lukis) => {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 128; lukis(c.getContext('2d'), 256, 128);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  };
+  const bintang = (g, cx, cy, ro, ri, n) => {
+    g.beginPath();
+    for (let i = 0; i < n * 2; i++) { const r = i % 2 ? ri : ro, a = -Math.PI / 2 + (i * Math.PI) / n; g.lineTo(cx + r * Math.cos(a), cy + r * Math.sin(a)); }
+    g.closePath(); g.fill();
+  };
+  const jalurGemilang = (g, w, h) => {
+    for (let i = 0; i < 14; i++) { g.fillStyle = i % 2 ? '#ffffff' : '#cc0001'; g.fillRect(0, (i * h) / 14, w, h / 14 + 1); }
+    const ch = (8 * h) / 14; g.fillStyle = '#010066'; g.fillRect(0, 0, w / 2, ch);
+    g.fillStyle = '#ffcc00'; g.beginPath(); g.arc(w * 0.22, ch / 2, ch * 0.33, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#010066'; g.beginPath(); g.arc(w * 0.255, ch / 2, ch * 0.27, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#ffcc00'; bintang(g, w * 0.33, ch / 2, ch * 0.3, ch * 0.13, 14);
+  };
+  const jalur = (warna, menegak) => (g, w, h) => {
+    warna.forEach((c, i) => { g.fillStyle = c; menegak ? g.fillRect((i * w) / warna.length, 0, w / warna.length + 1, h) : g.fillRect(0, (i * h) / warna.length, w, h / warna.length + 1); });
+  };
+  const sukuan = (a, b) => (g, w, h) => { g.fillStyle = a; g.fillRect(0, 0, w, h); g.fillStyle = b; g.fillRect(0, 0, w / 2, h / 2); g.fillRect(w / 2, h / 2, w / 2, h / 2); };
+  const kiri = [
+    ['Johor', jalur(['#1e3a8a', '#cc0001'], true)], ['Kedah', jalur(['#cc0001', '#1c8a3c'], false)], ['Kelantan', jalur(['#cc0001'], false)],
+    ['Melaka', jalur(['#cc0001', '#ffffff'], false)], ['Negeri Sembilan', jalur(['#ffcc00', '#cc0001', '#111111'], false)],
+    ['Pahang', jalur(['#111111', '#ffffff'], false)], ['Pulau Pinang', jalur(['#4aa3df', '#1e3a8a'], false)],
+  ];
+  const kanan = [
+    ['Perak', jalur(['#111111', '#ffffff', '#ffcc00'], false)], ['Perlis', jalur(['#1e3a8a', '#ffcc00'], false)],
+    ['Sabah', jalur(['#1e3a8a', '#ffffff', '#cc0001'], false)], ['Sarawak', jalur(['#ffcc00', '#111111', '#cc0001'], false)],
+    ['Selangor', sukuan('#ffcc00', '#cc0001')], ['Terengganu', jalur(['#ffffff', '#111111'], true)],
+    ['Wilayah Persekutuan', jalur(['#1e3a8a', '#ffffff'], false)],
+  ];
+  const senaraiB = [...kiri, ['Malaysia', jalurGemilang], ...kanan];
+  const x0 = 79.0, x1 = 104.2, z = 238.2;
+  senaraiB.forEach(([nama, lukis], i) => {
+    const x = x0 + ((x1 - x0) * i) / (senaraiB.length - 1);
+    const malaysia = nama === 'Malaysia';
+    const tinggi = malaysia ? 8.5 : 6.5, lebar = malaysia ? 1.7 : 1.3, tbg = malaysia ? 0.85 : 0.65;
+    const tiang = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, tinggi, 8), mat('#d8d8d8'));
+    tiang.position.set(x, tinggi / 2, z); tiang.castShadow = true; pentas.add(tiang);
+    const bola = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), mat('#e0b94a')); bola.position.set(x, tinggi + 0.08, z); pentas.add(bola);
+    const geo = new THREE.PlaneGeometry(lebar, tbg, 10, 1);
+    const bd = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tekstur(lukis), side: THREE.DoubleSide }));
+    bd.position.set(x + lebar / 2 + 0.05, tinggi - tbg / 2 - 0.1, z); pentas.add(bd);
+    benderaBergerak.push({ geo, asal: Float32Array.from(geo.attributes.position.array), lebar, fasa: i * 0.7 });
+    halangan.push({ x0: x - 0.12, x1: x + 0.12, z0: z - 0.12, z1: z + 0.12 });
+  });
 }
 
 // ---------- Watak manusia (±1.65 m) ----------
@@ -488,6 +546,8 @@ pelukis.setAnimationLoop(() => {
 
   const kk = Math.max(1, zum / 5.5);
   for (const sp of papan) { sp.visible = (zum > 4 ? sp.userData.besar : Math.hypot(sp.userData.xz[0] - p.x, sp.userData.xz[1] - p.z) < 70); sp.scale.set(8 * kk, 1.5 * kk, 1); }
+  { const tt = performance.now() / 1000;
+    for (const f of benderaBergerak) { const pos = f.geo.attributes.position; for (let i = 0; i < pos.count; i++) { const ox = f.asal[i * 3], u = (ox + f.lebar / 2) / f.lebar; pos.setZ(i, Math.sin(u * 5 - tt * 3 + f.fasa) * 0.12 * u); } pos.needsUpdate = true; } }
   masaNama -= dt; if (masaNama <= 0) { masaNama = 0.25; kemasNama(p); }
   pelukis.render(pentas, kamera);
 });
