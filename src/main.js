@@ -223,8 +223,9 @@ const KORIDOR = [[29.8, 188.8, 72.4, 2.4], [99.8, 184.4, 2.4, 6.8], [99.8, 184.4
   [24.8, 175.2, 2.4, 13.6], [24.8, 188.8, 5.0, 2.4], [24.8, 191.2, 2.4, 16.5],
   [91.0, 148.9, 13.9, 2.2], [102.7, 137.1, 2.2, 11.8], [102.7, 134.9, 63.9, 2.2],
   [24.8, 148.9, 66.2, 2.2],
-  // koridor selatan Blok Hibiscus -> Parkir Terbuka 3, melencong di selatan Pondok Galeri
-  [99.2, 212.9, 7.4, 2.2], [104.4, 215.1, 2.2, 2.5], [104.4, 217.6, 16.1, 2.2], [118.3, 215.1, 2.2, 2.5], [118.3, 212.9, 33.1, 2.2]]; // koridor sepanjang tepi utara Blok Ixora // koridor Ixora -> tepi barat dan utara Blok Kenanga // koridor utara-selatan di Taman Refleksologi, bersambung ke koridor utama // dua yang terakhir: silang utara-selatan (Frangipani <-> Bougainvilla), bumbung tak bertindih // [x, z, lebar, dalam] dalam meter
+  // koridor selatan Blok Hibiscus dari Laman Inovasi Lestari -> Parkir Terbuka 3 (Galeri RC dan Teratak Koperasi dibuang)
+  [75.3, 214.6, 76.1, 2.2],
+  [37.3, 212.5, 11.7, 2.2]]; // Anjung Koperasi -> Dataran PIBG (dataran sudah berbumbung) // koridor sepanjang tepi utara Blok Ixora // koridor Ixora -> tepi barat dan utara Blok Kenanga // koridor utara-selatan di Taman Refleksologi, bersambung ke koridor utama // dua yang terakhir: silang utara-selatan (Frangipani <-> Bougainvilla), bumbung tak bertindih // [x, z, lebar, dalam] dalam meter
 for (const [x, z, w, d] of KORIDOR) { rata(x, z, w, d, '#b9b6ab', 0.06); bumbungTiang(x, z, w, d, 3.0, '#b5382c'); }
 
 // ---------- Kebun dan fertigasi (tepi pagar kiri, z 184.5-213.3) ----------
