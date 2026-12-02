@@ -350,7 +350,7 @@ function selesai(p) {
 }
 
 // ---------- Nama lokasi ----------
-const senarai = F.filter(f => f.r || f.parts).map(f => ({ n: f.n, r: (f.parts || [f.r]).map(([x, y, w, h]) => [M(x), M(y), M(w), M(h)]) }));
+const senarai = F.filter(f => f.r || f.parts).map(f => ({ n: f.n, aras: f.fl ? f.fl.length : 0, t: f.t, r: (f.parts || [f.r]).map(([x, y, w, h]) => [M(x), M(y), M(w), M(h)]) }));
 let namaLama = '', masaNama = 0;
 function kemasNama(p) {
   let baik = null, jauh = 1e9;
@@ -361,6 +361,67 @@ function kemasNama(p) {
   }
   const t = baik && jauh < 8 ? (jauh < 0.5 ? 'Di ' : 'Dekat ') + baik : '';
   if (t !== namaLama) { papanNama.textContent = t; namaLama = t; }
+}
+
+// ---------- Mod Semak ----------
+{
+  const butang = document.getElementById('semak'), panel = document.getElementById('infoSemak');
+  const peninjau = new THREE.Raycaster(); peninjau.camera = kamera;
+  let hidup = false, pin = [];
+  const penanda = [];
+  const tanda = (x, y, z, warna) => {
+    const g = new THREE.Group();
+    const bola = new THREE.Mesh(new THREE.SphereGeometry(0.6, 16, 12), new THREE.MeshBasicMaterial({ color: warna, depthTest: false }));
+    const tiang = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 6, 6), new THREE.MeshBasicMaterial({ color: warna, depthTest: false }));
+    tiang.position.y = 3; bola.position.y = 6; bola.renderOrder = tiang.renderOrder = 20;
+    g.add(tiang, bola); g.position.set(x, y, z); pentas.add(g); return g;
+  };
+  const kosong = () => { for (const m of penanda) pentas.remove(m); penanda.length = 0; pin = []; if (garisPin) { pentas.remove(garisPin); garisPin = null; } };
+  let garisPin = null;
+  const cari = (x, z) => {
+    let dalam = null, luas = 1e9, dekat = null, jauh = 1e9;
+    for (const f of senarai) for (const [rx, rz, rw, rd] of f.r) {
+      if (x >= rx && x <= rx + rw && z >= rz && z <= rz + rd && rw * rd < luas) { luas = rw * rd; dalam = { f, r: [rx, rz, rw, rd] }; }
+      const j = Math.hypot(Math.max(rx - x, 0, x - (rx + rw)), Math.max(rz - z, 0, z - (rz + rd)));
+      if (j < jauh) { jauh = j; dekat = { f, r: [rx, rz, rw, rd] }; }
+    }
+    return { dalam, dekat, jauh };
+  };
+  const f1 = n => n.toFixed(1);
+  function kemasPanel() {
+    if (!hidup) { panel.hidden = true; return; }
+    panel.hidden = false;
+    if (!pin.length) { panel.innerHTML = '<b>Mod Semak</b><br>Ketuk mana-mana tempat pada peta untuk tahu nama dan ukurannya. Ketuk tempat kedua untuk ukur jarak.'; return; }
+    panel.innerHTML = pin.map((q, i) => {
+      const { dalam, dekat, jauh } = cari(q.x, q.z);
+      const nama = dalam ? dalam.f.n + (dalam.f.aras ? ` (${dalam.f.aras} aras)` : '') : `Kawasan terbuka, ${f1(jauh)} m dari ${dekat.f.n}`;
+      const r = (dalam || dekat).r;
+      return `<b>Pin ${'AB'[i]}</b>: ${nama}<br>Kedudukan: <b>x ${f1(q.x)} m, z ${f1(q.z)} m</b> (x dari tepi kiri, z dari tepi atas)<br>${(dalam || dekat).f.n}: kiri ${f1(r[0])}, atas ${f1(r[1])}, saiz ${f1(r[2])} × ${f1(r[3])} m`;
+    }).join('<hr>') + (pin.length === 2 ? `<hr><b>Jarak A ke B: ${f1(Math.hypot(pin[0].x - pin[1].x, pin[0].z - pin[1].z))} m</b> (ikut garis lurus; x ${f1(pin[1].x - pin[0].x)}, z ${f1(pin[1].z - pin[0].z)})` : '');
+  }
+  butang.onclick = () => { hidup = !hidup; butang.classList.toggle('on', hidup); if (!hidup) kosong(); kemasPanel(); };
+  addEventListener('keydown', e => { if (e.code === 'KeyC') butang.onclick(); });
+  let turun = null; const c = pelukis.domElement;
+  c.addEventListener('pointerdown', e => { turun = [e.clientX, e.clientY, e.pointerType]; });
+  c.addEventListener('pointerup', e => {
+    if (!hidup || !turun || Math.hypot(e.clientX - turun[0], e.clientY - turun[1]) > 6 || e.button === 2) return;
+    const r = c.getBoundingClientRect();
+    peninjau.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), kamera);
+    const sasaran = pentas.children.filter(o => o !== pemain && !o.isSprite && !o.isLight);
+    const kena = peninjau.intersectObjects(sasaran, true).find(h => h.object.isMesh && h.object.geometry.type !== 'CylinderGeometry' || false);
+    let titik = kena && kena.point;
+    if (!titik) { const t = -peninjau.ray.origin.y / peninjau.ray.direction.y; if (t > 0) titik = peninjau.ray.at(t, new THREE.Vector3()); }
+    if (!titik) return;
+    if (pin.length === 2) kosong();
+    pin.push({ x: titik.x, z: titik.z });
+    penanda.push(tanda(titik.x, 0, titik.z, pin.length === 1 ? '#ff3b30' : '#2f7bff'));
+    if (garisPin) { pentas.remove(garisPin); garisPin = null; }
+    if (pin.length === 2) {
+      garisPin = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(pin[0].x, 0.3, pin[0].z), new THREE.Vector3(pin[1].x, 0.3, pin[1].z)]), new THREE.LineBasicMaterial({ color: '#ffe14d', depthTest: false }));
+      garisPin.renderOrder = 20; pentas.add(garisPin);
+    }
+    kemasPanel();
+  });
 }
 
 // ---------- Saiz & gelung ----------

@@ -16,3 +16,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #1b2226; fon
 #zum { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: max(28px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 8px; }
 #zum button { width: 52px; height: 52px; border-radius: 14px; border: 2px solid rgb(255 255 255 / .4); background: rgb(20 28 32 / .8); color: #fff; font-size: 24px; font-weight: 700; touch-action: manipulation; }
 #zum button#zpeta { font-size: 14px; }
+#zum button#semak { font-size: 13px; }
+#zum button.on { background: #d33a2f; border-color: #fff; }
+#infoSemak { position: fixed; left: 50%; transform: translateX(-50%); bottom: max(12px, env(safe-area-inset-bottom)); width: min(560px, calc(100vw - 340px)); min-width: 260px; max-height: 38vh; overflow: auto; background: rgb(20 28 32 / .92); border-radius: 12px; padding: 10px 14px; font-size: 14px; line-height: 1.45; }
+#infoSemak hr { border: 0; border-top: 1px solid rgb(255 255 255 / .2); margin: 6px 0; }
+@media (max-width: 700px) { #infoSemak { width: calc(100vw - 24px); bottom: 170px; max-height: 28vh; } }
