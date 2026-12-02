@@ -52,10 +52,10 @@ const jubinMuka = (() => {
   g.fillStyle = '#ece6d6'; g.fillRect(0, 0, 128, 128);            // dinding krim
   g.fillStyle = '#c9c2b0'; g.fillRect(0, 0, 128, 7);              // rasuk atas
   g.fillStyle = '#d9d2c0'; g.fillRect(0, 0, 5, 128);              // tiang antara bilik
-  g.fillStyle = '#f7f7f4'; g.fillRect(20, 30, 92, 54);            // bingkai tingkap
-  g.fillStyle = '#56788f'; g.fillRect(24, 34, 84, 46);            // kaca
-  g.fillStyle = '#f7f7f4'; for (const x of [44, 65, 86]) g.fillRect(x, 34, 3, 46); g.fillRect(24, 55, 84, 3);
-  g.fillStyle = '#8fa9b8'; g.fillRect(24, 34, 84, 5);             // kilauan kaca
+  g.fillStyle = '#f7f7f4'; g.fillRect(40, 36, 48, 44);            // bingkai tingkap (lebih kecil)
+  g.fillStyle = '#56788f'; g.fillRect(43, 39, 42, 38);            // kaca
+  g.fillStyle = '#f7f7f4'; g.fillRect(63, 39, 2, 38);             // satu pembahagi tengah
+  g.fillStyle = '#8fa9b8'; g.fillRect(43, 39, 42, 4);             // kilauan kaca
   g.fillStyle = '#b9b2a0'; g.fillRect(0, 120, 128, 8);            // lantai aras
   return c;
 })();
@@ -69,11 +69,11 @@ function bahanMuka(ulang, aras) {
 }
 function kotak(x, z, w, d, tinggi, wall, atap, solid = true, aras = 0) {
   const g = new THREE.Group();
-  const LEBAR_BILIK = 3.2;
+  const LEBAR_BILIK = 5.5;
   const bahanB = aras ? (() => { const mx = bahanMuka(Math.max(1, Math.round(d / LEBAR_BILIK)), aras), mz = bahanMuka(Math.max(1, Math.round(w / LEBAR_BILIK)), aras), rata = mat(wall); return [mx, mx, rata, rata, mz, mz]; })() : mat(wall);
   const b = new THREE.Mesh(new THREE.BoxGeometry(w, tinggi, d), bahanB);
   if (aras) { // pintu kayu di aras bawah, pada dua sisi panjang
-    const ikutX = w >= d, pj = ikutX ? w : d, bil = Math.max(1, Math.round(pj / (LEBAR_BILIK * 3)));
+    const ikutX = w >= d, pj = ikutX ? w : d, bil = Math.max(1, Math.round(pj / (LEBAR_BILIK * 2.5)));
     for (let i = 0; i < bil; i++) for (const sisi of [0, 1]) {
       const u = (pj * (i + 0.5)) / bil;
       const pintu = new THREE.Mesh(new THREE.BoxGeometry(ikutX ? 1.1 : 0.08, 2.2, ikutX ? 0.08 : 1.1), mat('#7a5230'));
