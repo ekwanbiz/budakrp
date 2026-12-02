@@ -46,9 +46,40 @@ function rata(x, z, w, d, warna, y) {
 // ---------- Halangan (perlanggaran) ----------
 const halangan = []; // {x0,x1,z0,z1}
 const bumbungBoleh = []; // {x0,x1,z0,z1,mesh}
-function kotak(x, z, w, d, tinggi, wall, atap, solid = true) {
+// Muka bangunan: satu jubin (satu bilik x satu aras) dilukis sekali, kemudian diulang ikut panjang dan bilangan aras
+const jubinMuka = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+  g.fillStyle = '#ece6d6'; g.fillRect(0, 0, 128, 128);            // dinding krim
+  g.fillStyle = '#c9c2b0'; g.fillRect(0, 0, 128, 7);              // rasuk atas
+  g.fillStyle = '#d9d2c0'; g.fillRect(0, 0, 5, 128);              // tiang antara bilik
+  g.fillStyle = '#f7f7f4'; g.fillRect(20, 30, 92, 54);            // bingkai tingkap
+  g.fillStyle = '#56788f'; g.fillRect(24, 34, 84, 46);            // kaca
+  g.fillStyle = '#f7f7f4'; for (const x of [44, 65, 86]) g.fillRect(x, 34, 3, 46); g.fillRect(24, 55, 84, 3);
+  g.fillStyle = '#8fa9b8'; g.fillRect(24, 34, 84, 5);             // kilauan kaca
+  g.fillStyle = '#b9b2a0'; g.fillRect(0, 120, 128, 8);            // lantai aras
+  return c;
+})();
+const cacheMuka = {};
+function bahanMuka(ulang, aras) {
+  return cacheMuka[ulang + 'x' + aras] ||= (() => {
+    const t = new THREE.CanvasTexture(jubinMuka); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(ulang, aras);
+    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+    return new THREE.MeshStandardMaterial({ map: t });
+  })();
+}
+function kotak(x, z, w, d, tinggi, wall, atap, solid = true, aras = 0) {
   const g = new THREE.Group();
-  const b = new THREE.Mesh(new THREE.BoxGeometry(w, tinggi, d), mat(wall));
+  const LEBAR_BILIK = 3.2;
+  const bahanB = aras ? (() => { const mx = bahanMuka(Math.max(1, Math.round(d / LEBAR_BILIK)), aras), mz = bahanMuka(Math.max(1, Math.round(w / LEBAR_BILIK)), aras), rata = mat(wall); return [mx, mx, rata, rata, mz, mz]; })() : mat(wall);
+  const b = new THREE.Mesh(new THREE.BoxGeometry(w, tinggi, d), bahanB);
+  if (aras) { // pintu kayu di aras bawah, pada dua sisi panjang
+    const ikutX = w >= d, pj = ikutX ? w : d, bil = Math.max(1, Math.round(pj / (LEBAR_BILIK * 3)));
+    for (let i = 0; i < bil; i++) for (const sisi of [0, 1]) {
+      const u = (pj * (i + 0.5)) / bil;
+      const pintu = new THREE.Mesh(new THREE.BoxGeometry(ikutX ? 1.1 : 0.08, 2.2, ikutX ? 0.08 : 1.1), mat('#7a5230'));
+      pintu.position.set(ikutX ? x + u : x + (sisi ? w : 0), 1.1, ikutX ? z + (sisi ? d : 0) : z + u); g.add(pintu);
+    }
+  }
   b.position.set(x + w / 2, tinggi / 2, z + d / 2); b.castShadow = b.receiveShadow = true;
   const a = new THREE.Mesh(new THREE.BoxGeometry(w + 0.6, 0.25, d + 0.6), mat(atap));
   a.position.set(x + w / 2, tinggi + 0.12, z + d / 2); a.castShadow = true;
@@ -107,9 +138,9 @@ for (const f of F) {
       m.position.set(X + W / 2, 0.6, Z + D / 2); m.castShadow = m.receiveShadow = true; pentas.add(m);
       halangan.push({ x0: X, x1: X + W, z0: Z, z1: Z + D }); continue;
     }
-    if (f.t === 'blok') kotak(X, Z, W, D, tinggiBlok, '#cfd4d8', atap);
+    if (f.t === 'blok') kotak(X, Z, W, D, tinggiBlok, '#ece6d6', atap, true, f.fl ? f.fl.length : 1);
     else if (f.t === 'pondok') kotak(X, Z, W, D, 2.8, '#d8cdb8', atap);
-    else kotak(X, Z, W, D, TINGGI_ARAS, '#cfd4d8', atap);
+    else kotak(X, Z, W, D, TINGGI_ARAS, f.t === 'kemudahan' ? '#ece6d6' : '#cfd4d8', atap, true, f.t === 'kemudahan' ? 1 : 0);
   }
 }
 { // kubah surau
