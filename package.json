@@ -1,6 +1,6 @@
 {
   "name": "budakrp",
-  "version": "0.6.2",
+  "version": "0.7.0",
   "description": "BUDAK RP: game 3D SMK Rantau Panjang",
   "scripts": {
     "dev": "vite",
