@@ -255,6 +255,7 @@ for (const d of ROADS) {
 
 // ---------- Pintu pagar ----------
 for (const [nama, x, y] of GATES) {
+  if (nama === 'Pintu Satu') continue; // Pintu Satu ada gerbang sendiri (lihat gerbangDepan)
   for (const s of [-1, 1]) {
     const t = new THREE.Mesh(new THREE.BoxGeometry(0.8, 2.6, 0.8), mat('#3a4a55'));
     t.position.set(M(x) + s * 3.4, 1.3, M(y)); t.castShadow = true; pentas.add(t);
@@ -284,6 +285,43 @@ const SEMPADAN = { x0: PX0 - 6, x1: PX1 + 6, z0: PZ0 - 8, z1: PZ1 + 8 };
   dinding(PX0, PZ1, PX1, PZ1, [gx[0], gx[1]]);   // bawah: Pintu Satu dan Pintu Dua
   dinding(PX0, PZ0, PX0, PZ1, []);         // kiri
   dinding(PX1, PZ0, PX1, PZ1, []);         // kanan
+}
+
+// ---------- Gerbang depan Pintu Satu (ikut gambar sebenar: tembok krim, tiang berkembar, papan SELAMAT DATANG) ----------
+{
+  const gx = M(GATES[0][1]), gz = PZ1, krim = mat('#e9d39a'), krimGelap = mat('#d9bf7e'), celah = 3.2;
+  const tambah = (geo, m, px, py, pz) => { const o = new THREE.Mesh(geo, m); o.position.set(px, py, pz); o.castShadow = true; pentas.add(o); return o; };
+  const papan = (teks, w, h, latar, warna, saiz, bingkai) => {
+    const c = document.createElement('canvas'); c.width = 1024; c.height = Math.round(1024 * h / w); const g = c.getContext('2d');
+    g.fillStyle = latar; g.fillRect(0, 0, c.width, c.height);
+    if (bingkai) { g.strokeStyle = bingkai; g.lineWidth = 14; g.strokeRect(10, 10, c.width - 20, c.height - 20); }
+    g.fillStyle = warna; g.font = `bold ${saiz}px Georgia,serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(teks, c.width / 2, c.height / 2 + 4, c.width - 80);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+    return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t }));
+  };
+  for (const s of [-1, 1]) {
+    const px = gx + s * (celah + 0.8);
+    tambah(new THREE.BoxGeometry(6.4, 1.95, 0.5), krim, gx + s * (celah + 1.6 + 3.2), 0.975, gz);          // tembok rendah
+    tambah(new THREE.BoxGeometry(6.5, 0.12, 0.6), krimGelap, gx + s * (celah + 1.6 + 3.2), 2.0, gz);        // kepala tembok
+    tambah(new THREE.BoxGeometry(1.6, 2.2, 1.0), krim, px, 1.1, gz);                                         // tapak tiang
+    tambah(new THREE.BoxGeometry(1.8, 0.14, 1.2), krimGelap, px, 2.27, gz);
+    halangan.push({ x0: px - 0.8, x1: px + 0.8, z0: gz - 0.5, z1: gz + 0.5 });
+    for (const o of [-0.42, 0.42]) {                                                                          // tiang berkembar
+      tambah(new THREE.CylinderGeometry(0.17, 0.19, 2.9, 12), krim, px + o, 2.34 + 1.45, gz);
+      tambah(new THREE.BoxGeometry(0.5, 0.16, 0.5), krimGelap, px + o, 2.34 + 2.98, gz);
+    }
+    const biru = papan(s < 0 ? 'SMK RANTAU PANJANG' : '#RPsmart', 4.6, 1.3, '#3b4fa8', '#ffffff', 150, '#e8e8f5'); // papan biru di tembok, menghadap luar
+    biru.position.set(gx + s * (celah + 1.6 + 3.1), 1.05, gz + 0.26); pentas.add(biru);
+  }
+  const lebar = 2 * (celah + 0.8) + 1.9;
+  tambah(new THREE.BoxGeometry(lebar, 0.42, 0.7), mat('#2e241b'), gx, 5.62, gz);                             // rasuk gerbang
+  tambah(new THREE.BoxGeometry(lebar + 0.2, 0.08, 0.8), mat('#c9a13b'), gx, 5.87, gz);                       // jalur emas
+  for (const sisi of [1, -1]) {                                                                               // papan SELAMAT DATANG, dua muka
+    const sd = papan('SELAMAT DATANG', 6.6, 1.15, '#2e241b', '#e3b93f', 190, '#c9a13b');
+    sd.position.set(gx, 6.5, gz + sisi * 0.1); if (sisi < 0) sd.rotation.y = Math.PI; pentas.add(sd);
+  }
+  tambah(new THREE.BoxGeometry(6.7, 1.2, 0.16), mat('#2e241b'), gx, 6.5, gz);
+  const puncak = tambah(new THREE.ConeGeometry(0.9, 0.5, 4), mat('#c9a13b'), gx, 7.33, gz); puncak.rotation.y = Math.PI / 4; puncak.scale.set(2.6, 1, 0.12);
 }
 
 // ---------- Garisan padang & gelanggang ----------
