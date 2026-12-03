@@ -2,10 +2,11 @@
 // Skala sebenar: 1 unit = 1 meter. Watak manusia setinggi ~1.65 m.
 // x = kanan, z = bawah (arah Pintu Satu), y = atas.
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import pkg from '../package.json';
 import { K, F, ROADS, GATES, ROOF } from './peta.js';
 
-document.getElementById('versi').textContent = 'v' + pkg.version + ' · peta kotak kelabu';
+document.getElementById('versi').textContent = 'v' + pkg.version + ' · SMK Rantau Panjang';
 const bekas = document.getElementById('game');
 const papanNama = document.getElementById('lokasi');
 
@@ -13,14 +14,33 @@ const papanNama = document.getElementById('lokasi');
 const pelukis = new THREE.WebGLRenderer({ antialias: true });
 pelukis.setPixelRatio(Math.min(devicePixelRatio, 2));
 pelukis.shadowMap.enabled = true;
+pelukis.shadowMap.type = THREE.PCFSoftShadowMap; // bayang lembut
 bekas.appendChild(pelukis.domElement);
 const pentas = new THREE.Scene();
-pentas.background = new THREE.Color('#9fd3f0');
-pentas.fog = new THREE.Fog('#9fd3f0', 90, 220);
+pentas.background = new THREE.Color('#d6e9f2');
+pentas.fog = new THREE.Fog('#d6e9f2', 110, 330); // kabus nipis di kejauhan
+{ // kubah langit: biru di atas, cerah berjerebu di ufuk
+  const c = document.createElement('canvas'); c.width = 4; c.height = 256; const g = c.getContext('2d');
+  const gr = g.createLinearGradient(0, 0, 0, 256);
+  gr.addColorStop(0, '#3f8fd6'); gr.addColorStop(0.32, '#7dbbe8'); gr.addColorStop(0.5, '#d6e9f2'); gr.addColorStop(1, '#d6e9f2');
+  g.fillStyle = gr; g.fillRect(0, 0, 4, 256);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const langit = new THREE.Mesh(new THREE.SphereGeometry(900, 24, 16), new THREE.MeshBasicMaterial({ map: t, side: THREE.BackSide, fog: false, depthWrite: false }));
+  langit.position.set(100, 0, 140); langit.renderOrder = -10; pentas.add(langit);
+}
+const awan = []; // awan low-poly yang hanyut perlahan
+{
+  const bahanAwan = new THREE.MeshLambertMaterial({ color: '#ffffff', fog: false, flatShading: true }), gumpal = new THREE.IcosahedronGeometry(1, 0);
+  for (let i = 0; i < 14; i++) {
+    const g = new THREE.Group(), r = n => ((Math.sin(i * 127.1 + n * 311.7) * 43758.5453) % 1 + 1) % 1;
+    for (let j = 0; j < 4; j++) { const m = new THREE.Mesh(gumpal, bahanAwan); m.scale.set(9 + r(j) * 8, 4 + r(j + 9) * 3, 7 + r(j + 5) * 6); m.position.set((j - 1.5) * 9, r(j + 3) * 2, r(j + 7) * 6 - 3); g.add(m); }
+    g.position.set(-250 + r(20) * 700, 85 + r(21) * 40, -200 + r(22) * 700); pentas.add(g); awan.push(g);
+  }
+}
 const kamera = new THREE.PerspectiveCamera(50, 1, 0.5, 1500);
 
-pentas.add(new THREE.HemisphereLight('#ffffff', '#6a8a5a', 1.1));
-const matahari = new THREE.DirectionalLight('#fff4dd', 2.2);
+pentas.add(new THREE.HemisphereLight('#dcefff', '#7c9a62', 1.15));
+const matahari = new THREE.DirectionalLight('#ffeccb', 2.4); // matahari pagi yang hangat
 matahari.castShadow = true;
 matahari.shadow.mapSize.set(2048, 2048);
 const sc = matahari.shadow.camera;
@@ -737,6 +757,54 @@ function kemasNama(p) {
   if (t !== namaLama) { papanNama.textContent = t; namaLama = t; }
 }
 
+// ---------- Model 3D siap (KayKit City Builder Bits, lesen CC0): kereta, bangku, pokok renek, lampu jalan ----------
+{
+  const pemuat = new GLTFLoader(), ASAS = import.meta.env.BASE_URL + 'aset/kaykit/';
+  const muat = (nama, ukuran, paksi) => new Promise(res => pemuat.load(ASAS + nama + '.gltf', g => { // skala model ikut ukuran sebenar (meter)
+    const o = g.scene, k = new THREE.Box3().setFromObject(o), sz = k.getSize(new THREE.Vector3());
+    const dim = paksi === 'y' ? sz.y : Math.max(sz.x, sz.z); o.scale.setScalar(ukuran / dim);
+    const k2 = new THREE.Box3().setFromObject(o); o.position.y -= k2.min.y; // duduk atas tanah
+    o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
+    const bekas = new THREE.Group(); bekas.add(o); bekas.userData.panjangX = sz.x >= sz.z; res(bekas);
+  }, undefined, () => res(null)));
+  const rawak = n => ((Math.sin(n * 91.7 + 13.3) * 43758.5453) % 1 + 1) % 1;
+  const bebas = (x, z, r) => !diJalan(x, z) && !halangan.some(h => x > h.x0 - r && x < h.x1 + r && z > h.z0 - r && z < h.z1 + r) && !KORIDOR.some(([kx, kz, kw, kd]) => x > kx - r && x < kx + kw + r && z > kz - r && z < kz + kd + r);
+  Promise.all([muat('car_sedan', 4.3), muat('car_hatchback', 3.9), muat('car_stationwagon', 4.5), muat('bench', 1.8), muat('bush', 1.1, 'y'), muat('streetlight', 6, 'y')]).then(([sedan, hatch, wagon, bangku, renek, lampu]) => {
+    const kereta = [sedan, hatch, wagon].filter(Boolean), cat = ['#ffffff', '#ffd6d6', '#d6e4ff', '#e2e2e2', '#fff2c2', '#d9f2dd'];
+    let bil = 0;
+    const letakKereta = (x, z, melintangX) => { // melintangX: badan kereta selari paksi x
+      if (!kereta.length || rawak(++bil) > 0.42) return; // lebih kurang 4 daripada 10 petak berisi
+      const asal = kereta[bil % kereta.length], k = asal.clone();
+      const warna = cat[Math.floor(rawak(bil + 50) * cat.length)];
+      k.traverse(m => { if (m.isMesh) { m.material = m.material.clone(); m.material.color.set(warna); } });
+      k.rotation.y = (asal.userData.panjangX === melintangX ? 0 : Math.PI / 2) + (rawak(bil + 7) > 0.5 ? Math.PI : 0);
+      k.position.set(x, 0.05, z); pentas.add(k);
+      halangan.push(melintangX ? { x0: x - 2.1, x1: x + 2.1, z0: z - 0.9, z1: z + 0.9 } : { x0: x - 0.9, x1: x + 0.9, z0: z - 2.1, z1: z + 2.1 });
+    };
+    for (const f of F.filter(f => f.t === 'parkir' && !['kastam', 'pibg', 'bangsalmoto', 'sinar'].includes(f.id))) { // petak sama dengan garisan parkir
+      const [X, Z, W, D] = (f.parts ? f.parts[0] : f.r).map(M), panjang = W > D;
+      for (let i = 0; i + 1 <= (panjang ? W : D) / 2.6; i++) panjang ? letakKereta(X + (i + 0.5) * 2.6, Z + D / 2, false) : letakKereta(X + W / 2, Z + (i + 0.5) * 2.6, true);
+    }
+    for (const zc of [89, 96.5, 101.5, 113.5, 118.5]) for (let x = 127.8; x < 151.6; x += 2.6) letakKereta(x, zc, false); // Dataran Sinar Ilmu
+    if (lampu) for (const [x, z] of [[120.6, 80.6], [157.4, 80.6], [120.6, 132.6], [157.4, 106], [120.6, 106], [57, 262], [150, 262], [158.5, 240]]) {
+      if (!bebas(x, z, 0.6)) continue;
+      const l = lampu.clone(); l.position.set(x, 0, z); l.rotation.y = x < 100 ? 0 : Math.PI; pentas.add(l); halangan.push({ x0: x - 0.15, x1: x + 0.15, z0: z - 0.15, z1: z + 0.15 });
+    }
+    let n = 0;
+    for (const f of F.filter(f => f.t === 'taman')) for (const r of (f.parts || [f.r])) { // bangku dan pokok renek di taman
+      if (!r) continue; // taman berbentuk poligon dilangkau
+      const [X, Z, W, D] = r.map(M); if (W < 3 || D < 3) continue; n++;
+      const cx = X + W / 2, cz = Z + D / 2;
+      if (bangku && bebas(cx, cz, 1.2)) { const b = bangku.clone(); b.rotation.y = (bangku.userData.panjangX === (W >= D) ? 0 : Math.PI / 2); b.position.set(cx, 0.04, cz); pentas.add(b); halangan.push(W >= D ? { x0: cx - 0.9, x1: cx + 0.9, z0: cz - 0.3, z1: cz + 0.3 } : { x0: cx - 0.3, x1: cx + 0.3, z0: cz - 0.9, z1: cz + 0.9 }); }
+      if (renek) for (const [px, pz] of [[X + 0.8, Z + 0.8], [X + W - 0.8, Z + D - 0.8], [X + W - 0.8, Z + 0.8], [X + 0.8, Z + D - 0.8]].slice(0, 2 + (n % 3))) {
+        if (!bebas(px, pz, 0.7)) continue;
+        const s = renek.clone(), sk = 0.8 + rawak(n + px) * 0.6; s.scale.setScalar(sk); s.position.set(px, 0.04, pz); s.rotation.y = rawak(pz) * 6; pentas.add(s);
+        halangan.push({ x0: px - 0.35, x1: px + 0.35, z0: pz - 0.35, z1: pz + 0.35 });
+      }
+    }
+  });
+}
+
 // ---------- Mod Semak ----------
 {
   const butang = document.getElementById('semak'), panel = document.getElementById('infoSemak');
@@ -762,18 +830,52 @@ function kemasNama(p) {
     return { dalam, dekat, jauh };
   };
   const f1 = n => n.toFixed(1);
+  // Nota cikgu: tanda banyak tempat, tulis arahan di setiap satu, kemudian salin semuanya sekali gus
+  const KUNCI = 'budakrp-nota'; let nota = [];
+  try { nota = JSON.parse(localStorage.getItem(KUNCI)) || []; } catch { nota = []; }
+  const simpan = () => { try { localStorage.setItem(KUNCI, JSON.stringify(nota)); } catch { /* storan tak tersedia: nota kekal sehingga halaman ditutup */ } };
+  const penandaNota = [];
+  const namaTempat = q => { const { dalam, dekat, jauh } = cari(q.x, q.z); return dalam ? dalam.f.n : `${f1(jauh)} m dari ${dekat.f.n}`; };
+  function lukisNota() {
+    for (const m of penandaNota) pentas.remove(m); penandaNota.length = 0;
+    if (!hidup) return;
+    nota.forEach((n, i) => {
+      const g = tanda(n.pin[0].x, 0, n.pin[0].z, '#ffd60a');
+      const c = document.createElement('canvas'); c.width = c.height = 64; const k = c.getContext('2d');
+      k.fillStyle = '#1b1b1b'; k.font = 'bold 44px system-ui,sans-serif'; k.textAlign = 'center'; k.textBaseline = 'middle'; k.fillText(String(i + 1), 32, 35);
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false })); sp.scale.set(1.6, 1.6, 1); sp.position.y = 6; sp.renderOrder = 21; g.add(sp);
+      penandaNota.push(g);
+    });
+  }
+  const teksNota = () => 'Nota BUDAK RP (' + nota.length + ' perkara)\n' + nota.map((n, i) =>
+    `${i + 1}. ${n.teks}\n   A: x ${f1(n.pin[0].x)}, z ${f1(n.pin[0].z)} (${namaTempat(n.pin[0])})` + (n.pin[1] ? `\n   B: x ${f1(n.pin[1].x)}, z ${f1(n.pin[1].z)} (${namaTempat(n.pin[1])})` : '')).join('\n');
+  const alatNota = () => `<div class="alatNota"><button data-a="tambah"${pin.length ? '' : ' disabled'}>＋ Tulis nota di sini</button><button data-a="salin"${nota.length ? '' : ' disabled'}>Salin semua (${nota.length})</button><button data-a="padam"${nota.length ? '' : ' disabled'}>Padam semua</button></div>`
+    + (nota.length ? '<div class="senaraiNota">' + nota.map((n, i) => `<div><b>${i + 1}.</b> ${n.teks.replace(/[<>&]/g, '')} <button data-buang="${i}">✕</button></div>`).join('') + '</div>' : '');
+  panel.addEventListener('click', async e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.buang) { nota.splice(+b.dataset.buang, 1); simpan(); lukisNota(); kemasPanel(); return; }
+    if (b.dataset.a === 'tambah' && pin.length) {
+      const teks = (prompt('Tulis apa yang cikgu mahu di tempat ini:') || '').trim(); if (!teks) return;
+      nota.push({ teks, pin: pin.map(q => ({ x: q.x, z: q.z })) }); simpan(); kosong(); lukisNota(); kemasPanel();
+    } else if (b.dataset.a === 'salin') {
+      const t = teksNota(); let ok = false;
+      try { await navigator.clipboard.writeText(t); ok = true; } catch { /* guna kotak teks di bawah */ }
+      panel.innerHTML = (ok ? '<b>Sudah disalin.</b> Tampal dalam chat Claude.' : '<b>Tekan lama pada teks di bawah, pilih semua dan salin:</b>') + `<textarea readonly rows="6">${t.replace(/[<>&]/g, '')}</textarea><div class="alatNota"><button data-a="tutup">Kembali</button></div>`;
+    } else if (b.dataset.a === 'padam') { if (confirm('Padam semua nota?')) { nota = []; simpan(); lukisNota(); kemasPanel(); } }
+    else if (b.dataset.a === 'tutup') kemasPanel();
+  });
   function kemasPanel() {
     if (!hidup) { panel.hidden = true; return; }
     panel.hidden = false;
-    if (!pin.length) { panel.innerHTML = '<b>Mod Semak</b><br>Ketuk mana-mana tempat pada peta untuk tahu nama dan ukurannya. Ketuk tempat kedua untuk ukur jarak.'; return; }
+    if (!pin.length) { panel.innerHTML = '<b>Mod Semak</b><br>Ketuk tempat pada peta (satu atau dua pin), kemudian tekan <b>＋ Tulis nota di sini</b>. Ulang untuk semua tempat, dan akhir sekali tekan <b>Salin semua</b> lalu tampal dalam chat.' + alatNota(); return; }
     panel.innerHTML = pin.map((q, i) => {
       const { dalam, dekat, jauh } = cari(q.x, q.z);
       const nama = dalam ? dalam.f.n + (dalam.f.aras ? ` (${dalam.f.aras} aras)` : '') : `Kawasan terbuka, ${f1(jauh)} m dari ${dekat.f.n}`;
       const r = (dalam || dekat).r;
       return `<b>Pin ${'AB'[i]}</b>: ${nama}<br>Kedudukan: <b>x ${f1(q.x)} m, z ${f1(q.z)} m</b> (x dari tepi kiri, z dari tepi atas)<br>${(dalam || dekat).f.n}: kiri ${f1(r[0])}, atas ${f1(r[1])}, saiz ${f1(r[2])} × ${f1(r[3])} m`;
-    }).join('<hr>') + (pin.length === 2 ? `<hr><b>Jarak A ke B: ${f1(Math.hypot(pin[0].x - pin[1].x, pin[0].z - pin[1].z))} m</b> (ikut garis lurus; x ${f1(pin[1].x - pin[0].x)}, z ${f1(pin[1].z - pin[0].z)})` : '');
+    }).join('<hr>') + (pin.length === 2 ? `<hr><b>Jarak A ke B: ${f1(Math.hypot(pin[0].x - pin[1].x, pin[0].z - pin[1].z))} m</b> (ikut garis lurus; x ${f1(pin[1].x - pin[0].x)}, z ${f1(pin[1].z - pin[0].z)})` : '') + alatNota();
   }
-  butang.onclick = () => { hidup = !hidup; butang.classList.toggle('on', hidup); if (!hidup) kosong(); kemasPanel(); };
+  butang.onclick = () => { hidup = !hidup; butang.classList.toggle('on', hidup); if (!hidup) kosong(); lukisNota(); kemasPanel(); };
   addEventListener('keydown', e => { if (e.code === 'KeyC') butang.onclick(); });
   let turun = null; const c = pelukis.domElement;
   c.addEventListener('pointerdown', e => { turun = [e.clientX, e.clientY, e.pointerType]; });
@@ -809,6 +911,7 @@ const jam = new THREE.Clock(); let fasa = 0;
 const kedudukanKamera = new THREE.Vector3(); let kameraSedia = false;
 pelukis.setAnimationLoop(() => {
   const dt = Math.min(jam.getDelta(), 0.05);
+  for (const a of awan) { a.position.x += dt * 1.2; if (a.position.x > 470) a.position.x = -270; }
   let ix = joy.x, iz = joy.y;
   if (kekunci.KeyA || kekunci.ArrowLeft) ix -= 1;
   if (kekunci.KeyD || kekunci.ArrowRight) ix += 1;
