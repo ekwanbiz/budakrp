@@ -907,6 +907,8 @@ function ubahSaiz() {
 }
 new ResizeObserver(ubahSaiz).observe(bekas); ubahSaiz();
 
+let lariHidup = false;
+{ const bl = document.getElementById('lari'); bl.onclick = () => { lariHidup = !lariHidup; bl.classList.toggle('on', lariHidup); }; }
 const jam = new THREE.Clock(); let fasa = 0;
 const kedudukanKamera = new THREE.Vector3(); let kameraSedia = false;
 pelukis.setAnimationLoop(() => {
@@ -920,7 +922,8 @@ pelukis.setAnimationLoop(() => {
   const l = Math.hypot(ix, iz); if (l > 1) { ix /= l; iz /= l; }
   { const rx = ix * Math.cos(yaw) + iz * Math.sin(yaw), rz = -ix * Math.sin(yaw) + iz * Math.cos(yaw); ix = rx; iz = rz; }
   if (l > 0.08) { const r = Math.exp(-dt * 4); panX *= r; panZ *= r; } // bila jalan, pandangan kembali ke watak
-  const laju = (kekunci.ShiftLeft || kekunci.ShiftRight ? 6 : 3.2) * Math.min(1, l);
+  const pecut = lariHidup || kekunci.ShiftLeft || kekunci.ShiftRight; // butang Lari atau kekunci Shift: 3x laju
+  const laju = (pecut ? 9.6 : 3.2) * Math.min(1, l);
   const gerak = l > 0.08;
   if (gerak) {
     pemain.position.x += (ix / Math.max(l, 1)) * laju * dt * (l > 1 ? 1 : 1);
@@ -930,7 +933,7 @@ pelukis.setAnimationLoop(() => {
     let selisih = ((sasaran - hadap + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
     hadap += selisih * Math.min(1, dt * 12);
     pemain.rotation.y = hadap;
-    fasa += dt * laju * 2.4;
+    fasa += dt * Math.min(laju, 6.5) * 2.4; // had ayunan kaki supaya tak terlalu laju bila lari
   } else fasa *= 0.9;
   const { kakiK, kakiR, lenganK, lenganR } = pemain.userData;
   const ayun = gerak ? Math.sin(fasa) * 0.7 : 0;
